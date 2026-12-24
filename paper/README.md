@@ -46,6 +46,13 @@ paper/shot.sh /tmp/colortest.png                 # the colour test, paper/colort
 paper/shot.sh /tmp/scene.png 6 nvim some/file.go  # any other scene
 ```
 
+Two more helpers set up scenes: `paper/nvim.sh` opens Neovim on the checkout's config with the verify isolation, and `paper/scene.sh` starts the full stack (tmux with Neovim in one pane and the colour test in another) on a private tmux socket.
+
+```sh
+paper/shot.sh /tmp/full.png 10 "$PWD/paper/scene.sh"
+tmux -L paper-scene kill-server
+```
+
 Ghostty finds the config and the `Paper` theme through `XDG_CONFIG_HOME`, so that is the isolation: `--config-file` alone would still look for the theme under `~/.config`. Pictures worth keeping go in `screenshots/`.
 
 ## Reference images
