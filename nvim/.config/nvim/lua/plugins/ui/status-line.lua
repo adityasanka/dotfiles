@@ -17,7 +17,9 @@ return {
 			},
 			sections = {
 				lualine_a = {
-					"mode",
+					-- two cells on the left (the sign column's width), so the mode
+					-- starts where the line numbers and the tmux session name do
+					{ "mode", padding = { left = 2, right = 1 } },
 				},
 				lualine_b = {
 					{ "branch", icon = "" },
