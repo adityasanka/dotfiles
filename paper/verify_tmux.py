@@ -296,8 +296,8 @@ def check_options(paper, c):
         "display-panes-active-colour": c["blue"],
         "display-panes-border-style": on(c["ink"], c["paper"]),
         "clock-mode-colour": c["blue"],
-        "mode-style": "noattr," + on(c["ink"], c["selection"]),
-        "copy-mode-selection-style": "noattr," + on(c["ink"], c["selection"]),
+        "mode-style": "noattr," + on(c["paper"], c["blue"]),
+        "copy-mode-selection-style": "noattr," + on(c["paper"], c["blue"]),
         "copy-mode-position-style": on(c["paper"], c["blue"]),
         "copy-mode-match-style": on(c["ink"], c["search"]),
         "copy-mode-current-match-style": on(c["paper"], c["ochre"]),
@@ -479,7 +479,7 @@ def check_rendered(paper, c):
     for command in (("history-top",), ("start-of-line",), ("begin-selection",),
                     ("end-of-line",)):
         paper.out("send-keys", "-t", "wiki:1.1", "-X", *command)
-    chosen = style(c["ink"], c["selection"])
+    chosen = style(c["paper"], c["blue"])
     expect_run("copy-mode selection",
                wait(lambda: capture()[1],
                     lambda r: look(r[:10]) == chosen), "alpha beta", chosen)

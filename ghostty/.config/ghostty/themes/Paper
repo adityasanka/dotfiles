@@ -1,0 +1,31 @@
+# Paper: a light theme. Ink on paper, six accents.
+# Colours mirror paper/palette.json; paper/verify_ghostty.py checks they match.
+
+background = #F6F6F3
+foreground = #222222
+
+cursor-color = #222222
+cursor-text  = #F6F6F3
+
+# Selection tints the background and keeps each cell's own text colour.
+selection-background = #C9D9F5
+selection-foreground = cell-foreground
+
+split-divider-color = #222222
+
+palette = 0=#222222
+palette = 1=#AE3312
+palette = 2=#006C4C
+palette = 3=#7E5800
+palette = 4=#2759BC
+palette = 5=#8A4192
+palette = 6=#056872
+palette = 7=#C6C6C0
+palette = 8=#6A6A66
+palette = 9=#B81B00
+palette = 10=#006C44
+palette = 11=#8A5100
+palette = 12=#1654CF
+palette = 13=#9330A3
+palette = 14=#006877
+palette = 15=#FFFFFF

@@ -36,17 +36,37 @@ font-size            = 16
 font-family          = Berkeley Mono
 font-family          = Symbols Nerd Font Mono
 font-style-italic    = false
-font-synthetic-style = no-italic,no-bold-italic
-font-thicken         = true
+font-style-bold-italic = false
+# never fake a bold or an italic the font does not have
+font-synthetic-style = false
+# thickening is for light text on dark; it smears ink on paper
+font-thicken         = false
+# linear blending keeps dark text on a light background crisp
+alpha-blending       = linear-corrected
 
 # Line Height
 # ---
-adjust-cell-height = 30%
+# 26px rows at 16px type
+adjust-cell-height   = 35%
+# keep the block cursor as tall as the row
+adjust-cursor-height = 35%
+# hairline box drawing and underlines
+adjust-box-thickness       = -50%
+adjust-underline-thickness = -50%
 
 # Window Dimensions 
 # ---
 window-height = 40
 window-width  = 160
+
+# Padding
+# ---
+window-padding-x       = 8
+window-padding-y       = 8
+# share leftover pixels evenly between opposite edges
+window-padding-balance = true
+# coloured rows (status bars) run through the padding to the window edge
+window-padding-color   = extend
 
 # Minimal Title Bar
 # ---
@@ -54,7 +74,6 @@ window-width  = 160
 macos-titlebar-style       = tabs
 # remove window title text
 title                      = " "
-shell-integration-features = no-title
 # hide the folder icon
 macos-titlebar-proxy-icon  = hidden
 
@@ -65,7 +84,20 @@ macos-option-as-alt = true
 keybind = alt+left=unbind
 keybind = alt+right=unbind
 
+# Cursor
+# ---
+cursor-style       = block
+cursor-style-blink = false
+# shell integration would otherwise switch the prompt cursor to a bar
+shell-integration-features = no-title,no-cursor
+mouse-hide-while-typing = true
+
 # Colorscheme
 # ---
-theme = github-dark
+# themes/Paper, next to this file
+theme = Paper
+# lift any text that would land almost invisible on its background
+minimum-contrast        = 1.1
+faint-opacity           = 0.65
+unfocused-split-opacity = 0.85
 keybind = shift+enter=text:\x1b\r
