@@ -5,22 +5,22 @@ return {
 	},
 	config = function()
 		local lazy_status = require("lazy.status")
-		local colors = require("core.colors")
+		local colors = require("paper").colors()
 
 		require("lualine").setup({
 			options = {
 				-- Disable sections and component separators
 				component_separators = "",
 				section_separators = "",
-				theme = "auto",
+				theme = "paper",
 				icons_enabled = true,
 			},
 			sections = {
 				lualine_a = {
-					{ "mode", color = { gui = "reverse,bold" } },
+					"mode",
 				},
 				lualine_b = {
-					{ "branch", icon = "", color = { fg = colors.ansi_8, bg = colors.base } },
+					{ "branch", icon = "" },
 				},
 				lualine_c = {
 					{
@@ -28,30 +28,34 @@ return {
 						sources = { "nvim_lsp" },
 						sections = { "error", "warn", "info", "hint" },
 						diagnostics_color = {
-							error = { fg = colors.ansi_1, bg = colors.base, gui = "none" },
-							warn = { fg = colors.ansi_3, bg = colors.base, gui = "none" },
-							info = { fg = colors.ansi_4, bg = colors.base, gui = "none" },
-							hint = { fg = colors.ansi_4, bg = colors.base, gui = "none" },
+							error = { fg = colors.paper, bg = colors.red, gui = "bold" },
+							warn = { fg = colors.paper, bg = colors.ochre, gui = "bold" },
+							info = { fg = colors.paper, bg = colors.blue, gui = "bold" },
+							hint = { fg = colors.paper, bg = colors.teal, gui = "bold" },
 						},
 						symbols = { error = "E ", warn = "W ", info = "I ", hint = "H " },
 						colored = true,
 						update_in_insert = true,
 						always_visible = false,
+						-- each severity is a block: put the left padding inside the first one
+						padding = { left = 0, right = 1 },
+						fmt = function(status)
+							return (status:gsub("^%%#.-#", "%0 "))
+						end,
 					},
 				},
 				lualine_x = {
 					{
 						lazy_status.updates,
 						cond = lazy_status.has_updates,
-						color = { fg = colors.ansi_8, bg = colors.base },
 					},
 				},
 				lualine_y = {
-					{ "progress", icon = "", color = { fg = colors.ansi_4, bg = colors.base } },
-					{ "location", icon = "", color = { fg = colors.ansi_4, bg = colors.base, gui = "bold" } },
+					{ "progress", icon = "", color = { fg = colors.paper, bg = colors.ink, gui = "none" } },
+					{ "location", icon = "" },
 				},
 				lualine_z = {
-					{ "filename", path = 1, color = { fg = colors.ansi_8, bg = colors.base } },
+					{ "filename", path = 1 },
 				},
 			},
 		})
