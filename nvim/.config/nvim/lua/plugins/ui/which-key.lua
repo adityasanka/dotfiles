@@ -2,6 +2,11 @@ return {
 	"folke/which-key.nvim",
 	event = "VeryLazy",
 	opts = {
+		win = {
+			-- spans the screen, so a rule on top is enough to set it apart:
+			-- top left, top, top right, right, then nothing below, left
+			border = { "─", "─", "─", " ", "", "", "", " " },
+		},
 		spec = {
 			-- Hide utility key bindings for a cleaner menu
 			{ "<leader>+", hidden = true, desc = "Increment number" },

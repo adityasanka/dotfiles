@@ -47,7 +47,7 @@ return {
 				},
 				menu = {
 					min_width = 40,
-					border = "rounded",
+					border = "single",
 					draw = {
 						-- We don't need label_description now because label and label_description are already
 						-- combined together in label by colorful-menu.nvim.
@@ -70,7 +70,7 @@ return {
 					update_delay_ms = 50,
 					window = {
 						max_width = math.min(80, vim.o.columns),
-						border = "rounded",
+						border = "single",
 					},
 				},
 			},

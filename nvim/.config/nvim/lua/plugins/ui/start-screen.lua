@@ -25,6 +25,14 @@ return {
 			dashboard.button("q", "  > Quit", "<cmd>qa<CR>"),
 		}
 
+		-- Colors, defined by the paper colorscheme
+		dashboard.section.header.opts.hl = "AlphaHeader"
+		dashboard.section.footer.opts.hl = "AlphaFooter"
+		for _, button in ipairs(dashboard.section.buttons.val) do
+			button.opts.hl = "AlphaButtons"
+			button.opts.hl_shortcut = "AlphaShortcut"
+		end
+
 		-- Send config to alpha
 		alpha.setup(dashboard.opts)
 

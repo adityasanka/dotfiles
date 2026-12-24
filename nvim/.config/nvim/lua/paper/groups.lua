@@ -115,6 +115,10 @@ function M.get(c)
 		Added = { fg = c.green },
 		Changed = { fg = c.blue },
 		Removed = { fg = c.red },
+		-- a patch or a commit shown with syntax highlighting
+		diffAdded = { link = "Added" },
+		diffChanged = { link = "Changed" },
+		diffRemoved = { link = "Removed" },
 
 		------------------------------------------
 		-- LSP interface
@@ -237,6 +241,9 @@ function M.get(c)
 		["@markup.link.label"] = { fg = c.blue },
 		["@markup.link.url"] = { fg = c.blue },
 		["@markup.raw"] = { fg = c.green },
+		-- front matter fences, and the language name on a code fence
+		["@keyword.directive.markdown"] = { fg = c.grey },
+		["@label.markdown"] = { fg = c.grey },
 		["@markup.list"] = { fg = c.grey },
 		["@markup.quote"] = { fg = c.grey },
 
