@@ -15,9 +15,26 @@ $character"""
 # Inserts a blank line between shell prompts
 add_newline = true
 
+# A calm prompt: the directory is the only bold thing, git is quiet grey,
+# and colour is kept for a dirty tree and for a failed command.
+[directory]
+style = "bold"
+
 [character]
-success_symbol = "[⌘](bold green)"  
-error_symbol = "[⌘](bold red)"
+success_symbol = "[⌘](green)"
+error_symbol = "[⌘](red)"
 
 [git_branch]
 symbol = " "
+style = "bright-black"
+format = "[$symbol$branch(:$remote_branch)]($style) "
+
+[git_commit]
+style = "bright-black"
+
+[git_state]
+style = "yellow"
+
+[git_status]
+style = "yellow"
+format = "([$all_status$ahead_behind]($style) )"
