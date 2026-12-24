@@ -14,5 +14,5 @@ for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do printf '\033[38;5;%sm%2s Pape
 printf '\n\n'
 printf 'plain  \033[1mbold\033[0m  \033[2mfaint\033[0m  \033[4munderline\033[0m  \033[7m reverse \033[0m  0O 1lI  != => ->\n'
 printf '\033[32m+ added line\033[0m\n\033[31m- removed line\033[0m\n\033[38;5;8m# a comment in grey\033[0m\n\n'
-printf '\033[1;34m~/Developer/dotfiles\033[0m \033[35mpaper-theme\033[0m\n\033[32m\342\214\230\033[0m '
+printf '\033[1mdotfiles\033[0m \033[90m\357\220\230 paper-theme\033[0m \033[33m!\033[0m\n\033[32m\342\214\230\033[0m '
 sleep "${1:-600}"

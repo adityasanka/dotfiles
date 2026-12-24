@@ -93,8 +93,19 @@ def check(palette, warnings=None):
         failures.append(f"ansi: expected 16 colours, actual {len(ansi)}")
         return failures
     need_contrast("foreground", fg, MIN_INK)
-    for i in ACCENTS + BRIGHT + (8,):
+    # 7 too: tools written for dark terminals print secondary text in white.
+    for i in ACCENTS + BRIGHT + (7, 8):
         need_contrast(f"ansi {i}", ansi[i], MIN_ACCENT)
+    # Status bars sit on the tint; every colour used as text there must hold.
+    tint = palette.get("surfaces", {}).get("tint")
+    if tint:
+        for what, colour in [("foreground", fg)] + [
+                (f"ansi {i}", ansi[i]) for i in ACCENTS + (8,)]:
+            ratio = contrast(colour, tint)
+            if ratio < MIN_ACCENT:
+                failures.append(
+                    f"{what} {colour} on tint {tint}: "
+                    f"expected contrast >= {MIN_ACCENT}:1, actual {ratio:.2f}:1")
     for group in (ACCENTS, BRIGHT):
         for i, j in itertools.combinations(group, 2):
             for kind in CVD:
