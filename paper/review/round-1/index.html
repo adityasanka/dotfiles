@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper theme review</title>
+<meta name="claude:search" content="A review board for twenty proposed changes to the Paper terminal theme. Each change shows a before and after mock-up of the terminal, drawn at true size, with Accept and Decline buttons and a comment box. It looks like a light desk with terminal windows on it. Also a design review, a before and after comparison, a change approval list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one column of review cards; each card is words on the left rail
+   of attention (title, why, decision) and a "desk" below it holding true-size
+   terminal windows. Single light theme by choice: the mock-ups are a light
+   terminal and must be judged against a fixed surround. */
+:root{
+  color-scheme: light;
+  --desk:#CFCEC7;      /* surround behind the mock windows */
+  --sheet:#FAFAF8;     /* card surface */
+  --text:#1F1F1D;
+  --muted:#63635E;
+  --rule:#DDDCD6;
+  --yes:#006C4C;
+  --no:#AE3312;
+  --ui: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "Berkeley Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+
+  /* the Paper palette (paper/palette.json) */
+  --paper:#F6F6F3; --ink:#222222; --selection:#C9D9F5; --cursorline:#ECECE8;
+  --red:#AE3312; --green:#006C4C; --ochre:#7E5800; --blue:#2759BC;
+  --purple:#8A4192; --teal:#056872; --pale:#C6C6C0; --grey:#6A6A66;
+  --search:#DED6C2;
+  /* proposed additions */
+  --tint:#E6E6E1; --quiet:#5C5C58;
+}
+*{box-sizing:border-box}
+html{background:#E9E8E3}
+body{margin:0;background:#E9E8E3;color:var(--text);font:15px/1.5 var(--ui)}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.top{position:sticky;top:0;z-index:20;background:var(--text);color:#F3F3EF;
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px 24px}
+.top h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
+.tally{display:flex;gap:14px;font-variant-numeric:tabular-nums;font-size:14px}
+.tally b{font-weight:600}
+.tally .a::before,.tally .d::before,.tally .u::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.tally .a::before{background:#4FC79B}.tally .d::before{background:#F08A6B}.tally .u::before{background:#8D8D87}
+.top .grow{flex:1}
+.top button{background:#F3F3EF;color:var(--text);border:0;border-radius:6px;padding:6px 12px;font-weight:500;font-size:14px}
+.sync{font-size:13px;color:#BDBDB6}
+
+main{max-width:1280px;margin:0 auto;padding:28px 24px 80px;display:flex;flex-direction:column;gap:28px}
+.intro{max-width:70ch}
+.intro h2{font-size:26px;line-height:1.2;margin:0 0 8px;font-weight:600;text-wrap:balance}
+.intro p{margin:0 0 8px;color:var(--muted)}
+.warn{background:#F3E7C9;border-left:4px solid var(--ochre);padding:8px 12px;border-radius:4px;color:#4A3600;max-width:70ch}
+
+.index{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:4px 20px;padding:0;margin:0;list-style:none}
+.index a{display:flex;gap:8px;align-items:baseline;text-decoration:none;padding:3px 0;font-size:14px}
+.index a:hover span.t{text-decoration:underline}
+.index .n{font-family:var(--mono);font-size:12px;color:var(--muted);width:2ch;text-align:right;flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:#B4B3AC;flex:none;align-self:center}
+.dot.accept{background:var(--yes)}.dot.decline{background:var(--no)}
+
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;scroll-margin-top:64px}
+.card.accept{border-left:5px solid var(--yes)}
+.card.decline{border-left:5px solid var(--no)}
+.head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.head .num{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.head h3{font-size:19px;font-weight:600;margin:0;flex:1 1 300px;text-wrap:balance}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;letter-spacing:.02em}
+.pill.High{background:#F0D6CC;color:#7A1F06}
+.pill.Medium{background:#EFE3C2;color:#553B00}
+.pill.Low{background:#E2E2DC;color:#44443F}
+.layer{font-size:12px;color:var(--muted);border:1px solid var(--rule);padding:1px 8px;border-radius:99px}
+.words{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px;max-width:1000px}
+.words p{margin:0}
+.words .k{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:block}
+.note{font-size:13px;color:var(--muted);margin:0}
+@media (max-width:760px){.words{grid-template-columns:1fr}}
+
+.ba{display:flex;flex-direction:column;gap:12px}
+.tools{display:flex;gap:8px;align-items:center}
+.tools button{background:none;border:1px solid var(--rule);border-radius:6px;padding:3px 10px;font-size:13px;color:var(--muted)}
+.tools button[aria-pressed=true]{background:var(--text);color:#fff;border-color:var(--text)}
+.shot{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lab{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.lab.after{color:var(--text)}
+.stage{background:var(--desk);border-radius:8px;padding:22px;overflow-x:auto;display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.ba.flip .shot.after{display:none}
+.ba.flip.show-after .shot.after{display:flex}
+.ba.flip.show-after .shot.before{display:none}
+.ba.flip .stage{cursor:pointer}
+
+.decide{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;border-top:1px solid var(--rule);padding-top:14px}
+.decide button{border:1.5px solid var(--text);background:none;border-radius:6px;padding:7px 18px;font-weight:600;color:var(--text)}
+.decide button.yes[aria-pressed=true]{background:var(--yes);border-color:var(--yes);color:#fff}
+.decide button.no[aria-pressed=true]{background:var(--no);border-color:var(--no);color:#fff}
+.decide textarea{flex:1 1 320px;min-height:38px;height:38px;font:14px/1.4 var(--ui);padding:8px 10px;border:1px solid #BEBDB6;border-radius:6px;background:#fff;color:var(--text);resize:vertical}
+.decide label{position:absolute;left:-9999px}
+
+/* ---------- the terminal renderer ---------- */
+.win{background:var(--paper);border-radius:10px;overflow:hidden;flex:none;
+  box-shadow:0 0 0 .5px rgba(0,0,0,.28),0 10px 28px rgba(0,0,0,.2)}
+.tbar{height:32px;display:flex;align-items:center;padding-left:12px;gap:8px;position:relative}
+.tbar i{width:12px;height:12px;border-radius:50%;flex:none}
+.tbar .r1{background:#FE5F57}.tbar .y1{background:#FEBC2E}.tbar .g1{background:#28C840}
+.tabs{display:flex;flex:1;margin-left:14px;height:100%;font:13px var(--ui);color:#4a4a46}
+.tabs span{flex:1;display:flex;align-items:center;justify-content:center;border-left:1px solid #DCDCD6}
+.tabs span.on{background:#EDEDE9;color:var(--ink);font-weight:500}
+.term{font-family:var(--mono);font-size:16px;color:var(--ink);padding:8px;width:calc(var(--cols)*1ch + 16px);
+  font-variant-ligatures:none;-webkit-font-smoothing:antialiased;position:relative}
+.term b{font-weight:700}
+.r{height:var(--ch);line-height:var(--ch);white-space:pre;overflow:hidden}
+.r.fx{display:flex}
+.r .grow{flex:1}
+.r.edge{margin-left:-8px;margin-right:-8px;padding-left:8px;padding-right:8px}
+.r.edgeL{margin-left:-8px;padding-left:8px}
+.r.topbar{margin:-8px -8px 0;padding:8px 8px 0;height:calc(var(--ch) + 8px);position:relative}
+.r.topbar .mid{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+.sg{flex:none;width:2ch}
+.ln{flex:none;color:var(--grey)}
+.ln.on{color:var(--ink);font-weight:700}
+.tx{flex:1;min-width:0}
+.tx.cl{background:var(--cursorline);margin-right:-8px}
+.pane .tx.cl{margin-right:0}
+.curs{background:var(--ink);color:var(--paper)}
+.sel{background:var(--selection)}
+.selblue{background:var(--blue);color:var(--paper)}
+.selblue *{color:var(--paper)!important}
+svg.ic{width:1ch;height:1em;vertical-align:-.14em;overflow:visible;transform:scale(1.3);transform-origin:50% 55%}
+/* syntax */
+.k{color:var(--purple)}.t{color:var(--teal)}.f{color:var(--blue)}.fd{color:var(--blue);font-weight:700}
+.s{color:var(--green)}.n{color:var(--ochre)}.c{color:var(--grey)}.e{color:var(--red)}
+.hue2{--red:#96280B}.hue2 .f{color:var(--ink)}
+.cmt2 .c{color:var(--quiet)}
+.rows23{--ch:23px!important}
+/* colours */
+.fg-ink{color:var(--ink)}.fg-paper{color:var(--paper)}.fg-pale{color:var(--pale)}.fg-grey{color:var(--grey)}.fg-quiet{color:var(--quiet)}
+.fg-red{color:var(--red)}.fg-green{color:var(--green)}.fg-ochre{color:var(--ochre)}.fg-blue{color:var(--blue)}.fg-purple{color:var(--purple)}.fg-teal{color:var(--teal)}
+.bg-ink{background:var(--ink)}.bg-paper{background:var(--paper)}.bg-tint{background:var(--tint)}.bg-white{background:#fff}
+.bg-red{background:var(--red)}.bg-green{background:var(--green)}.bg-ochre{background:var(--ochre)}.bg-blue{background:var(--blue)}.bg-purple{background:var(--purple)}.bg-teal{background:var(--teal)}.bg-search{background:var(--search)}
+.blk{color:var(--paper);font-weight:700}
+/* panes */
+.panes{display:flex}
+.pane{flex:none;position:relative}
+.vdiv{flex:none;width:1ch;position:relative}
+.vdiv::before{content:"";position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%)}
+.vdiv.dbl::before{width:4px;border-left:1px solid var(--dc);border-right:1px solid var(--dc)}
+.vdiv.sgl::before{width:0;border-left:1px solid var(--dc)}
+.hdiv{height:var(--ch);position:relative}
+.hdiv::before{content:"";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%)}
+.hdiv.dbl::before{height:4px;border-top:1px solid var(--dc);border-bottom:1px solid var(--dc)}
+.hdiv.sgl::before{height:0;border-top:1px solid var(--dc)}
+.d-ink{--dc:var(--ink)}.d-blue{--dc:var(--blue)}.d-pale{--dc:var(--pale)}
+.vdiv.half::before{border-image:linear-gradient(var(--blue) 50%,var(--dc) 50%) 1}
+.chip{position:absolute;right:0;top:0;height:var(--ch);line-height:var(--ch);padding:0 1ch;background:var(--tint);color:var(--quiet);white-space:pre;z-index:2}
+.chip.on{color:var(--ink);font-weight:700}
+.float{position:absolute;z-index:3;padding:0 1ch;border:1px solid var(--ink);background:var(--paper)}
+.float.soft{border-color:var(--pale);background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.float .ttl{position:absolute;top:calc(var(--ch) * -.5);left:0;right:0;text-align:center;height:var(--ch);line-height:var(--ch);pointer-events:none}
+.float .ttl b{background:inherit;padding:0 1ch}
+.float .ttl b{background:var(--paper)}.float.soft .ttl b{background:#fff}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Paper theme review</h1>
+  <div class="tally" aria-live="polite"><span class="a"><b id="nA">0</b> accepted</span><span class="d"><b id="nD">0</b> declined</span><span class="u"><b id="nU">20</b> undecided</span></div>
+  <span class="grow"></span>
+  <span class="sync" id="sync">Saved in this browser</span>
+  <button id="copy" type="button">Copy decisions</button>
+</div>
+<main>
+  <section class="intro">
+    <h2>Twenty proposed changes, each drawn before and after</h2>
+    <p>Every terminal below is drawn in the theme's own font, colours and row height, at the size it appears on screen. The before pictures follow the current config on <code>paper-theme</code>; the after pictures are proposals, and nothing has been changed yet.</p>
+    <p>Accept or decline each one and add a comment where you want something different. <b>Flip in place</b> swaps before and after in the same spot, which makes small differences easier to see.</p>
+  </section>
+  <div class="warn" id="fontwarn" hidden>Berkeley Mono was not found in this browser, so the terminals are drawn in JetBrains Mono. Letter shapes and widths will differ from your real terminal; colours, spacing and layout are still accurate.</div>
+  <ol class="index" id="index"></ol>
+  <div id="cards" style="display:flex;flex-direction:column;gap:28px"></div>
+</main>
+
+<script>
+/* ---------- helpers ---------- */
+const E=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const hl=s=>E(s).replace(/‹(\w+):([^›]*)›/g,'<span class="$1">$2</span>');
+const R=(h,c)=>`<div class="r ${c||''}">${h||''}</div>`;
+const blanks=n=>R('').repeat(Math.max(0,n));
+const IC={
+  branch:'<svg class="ic" viewBox="0 0 16 16" fill="currentColor"><path d="M9.5 3.25a2.25 2.25 0 1 1 3 2.122V6A2.5 2.5 0 0 1 10 8.5H6a1 1 0 0 0-1 1v1.128a2.251 2.251 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.5 0v1.836A2.493 2.493 0 0 1 6 7h4a1 1 0 0 0 1-1v-.628A2.25 2.25 0 0 1 9.5 3.25Zm-6 0a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Zm8.25-.75a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5ZM4.25 12a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Z"/></svg>',
+  flame:'<svg class="ic fg-red" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8.2 1.2c.6 2.8 4.1 4.3 4.1 8a4.3 4.3 0 0 1-8.6 0c0-1.5.6-2.6 1.5-3.4.2 1.1.8 1.8 1.6 1.9-.5-2.3.1-4.8 1.4-6.5Z"/></svg>',
+  warn:'<svg class="ic fg-ochre" viewBox="0 0 16 16"><path fill="currentColor" d="M8 1.3 15.4 14.5H.6Z"/><path stroke="#F6F6F3" stroke-width="1.5" d="M8 6v4.200M8 11.400v1.500"/></svg>',
+  tmux:'<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.500" y="2" width="13" height="12" rx="1"/><path d="M8 2v12M8 8h6.500"/></svg>',
+};
+const GO=[
+'‹c:// Package sample is opened by verify_nvim.sh to check highlights.›',
+'‹k:package› sample','',
+'‹k:import› ‹s:"fmt"›','',
+'‹k:const› ‹n:maxDepth› = ‹n:8›','',
+'‹c:// Page is a single Markdown file inside a space.›',
+'‹k:type› ‹t:Page› ‹k:struct› {',
+'    Title ‹t:string›',
+'    Links []‹t:string›',
+'}','',
+'‹c:// Lint reports every link that is nested too deep.›',
+'‹k:func› ‹fd:Lint›(page ‹t:Page›, depth ‹t:int›) ‹t:error› {',
+'    ‹k:if› depth > ‹n:maxDepth› {',
+'        ‹k:return› fmt.‹f:Errorf›(‹s:"lint %s:›‹e:\\t›‹s:too deep›‹e:\\n›‹s:"›, page.Title)',
+'    }',
+'    links := ‹f:append›([]‹t:string›{}, page.Links...)',
+'    ‹f:report›(links, ‹n:true›)',
+'    ‹k:return› ‹n:nil›',
+'}','',
+'‹k:func› (p ‹t:Page›) ‹fd:Empty›() ‹t:bool› {',
+'    ‹k:return› ‹f:len›(p.Links) == ‹n:0›',
+'}',
+];
+const GO2=[
+'‹k:package› sample','',
+'‹c:// Empty reports whether the page links nowhere.›',
+'‹k:func› (p ‹t:Page›) ‹fd:Empty›() ‹t:bool› {',
+'    ‹k:return› ‹f:len›(p.Links) == ‹n:0›',
+'}','',
+'‹k:func› ‹fd:report›(links []‹t:string›, loud ‹t:bool›) {',
+'    fmt.‹f:Println›(links, loud)',
+'}','','',
+];
+
+/* editor rows: gutter (2-cell sign column, 3-cell number, space) + text */
+function ed(o){
+  o={lines:GO,from:1,to:10,cur:0,block:true,signs:{},letters:false,sel:null,wrapMark:null,...o};
+  let h='';
+  for(let i=o.from;i<=o.to;i++){
+    const src=o.lines[i-1]??'', on=i===o.cur;
+    let sign='';
+    if(o.signs[i]) sign=o.letters?`<b class="fg-${o.signs[i]==='E'?'red':'ochre'}">${o.signs[i]}</b>`:(o.signs[i]==='E'?IC.flame:IC.warn);
+    let body=hl(src);
+    if(on&&o.block){const m=src.match(/^(\s*)(.)(.*)$/);if(m)body=m[1]+`<span class="curs">${E(m[2])}</span>`+hl(m[3]);}
+    if(o.sel&&i>=o.sel[0]&&i<=o.sel[1])body=`<span class="sel">${body||' '}</span>`;
+    h+=`<div class="r fx"><span class="sg">${sign}</span><span class="ln ${on?'on':''}">${String(i).padStart(3)} </span><span class="tx ${on?'cl':''}">${body}</span></div>`;
+    if(o.wrap&&o.wrap[i]) h+=`<div class="r fx"><span class="sg"></span><span class="ln">    </span><span class="tx">${o.wrapMark?`<span class="fg-pale">${o.wrapMark}</span>`:''}${hl(o.wrap[i])}</span></div>`;
+  }
+  return h;
+}
+
+/* Neovim statusline. Defaults draw the current bar. */
+function sl(o){
+  o={bg:'slab',stub:true,diag:'block',order:'old',pos:'block',mode:'NORMAL',modeStyle:'block',dir:'',file:'sample.go',mod:false,
+     branch:'paper-theme',e:1,w:1,i:0,h:0,pct:'33%',loc:'10:1',edge:'edge',...o};
+  const slab=o.bg==='slab', base=slab?'bg-ink fg-paper':'bg-tint fg-ink', quiet=slab?'fg-pale':'fg-quiet';
+  const mc={NORMAL:'blue',INSERT:'green',VISUAL:'purple'}[o.mode];
+  const stub=o.stub?'<span class="bg-ink">  </span>':'';
+  const mode=o.modeStyle==='block'?`<span class="blk bg-${mc}"> ${o.mode} </span>`:`<b> ${o.mode} </b>`;
+  const br=q=>`<span class="${q?quiet:''}"> ${IC.branch} ${o.branch} </span>`;
+  const D=[['e','E','red'],['w','W','ochre'],['i','I','blue'],['h','H','teal']].filter(d=>o[d[0]]);
+  let diag='';
+  if(o.diag==='block')diag=D.map(d=>`<span class="blk bg-${d[2]}"> ${d[1]} ${o[d[0]]} </span>`).join('');
+  if(o.diag==='text')diag=' '+D.map(d=>`<b class="fg-${d[2]}">${d[1]}${o[d[0]]}</b>`).join(' ')+' ';
+  const pos=o.pos==='block'?`<span> ${o.pct} </span><span class="blk bg-${mc}">  ${o.loc}  </span>`:`<span class="${quiet}"> ${o.loc}  ${o.pct} </span>`;
+  const fOld=`<span class="${quiet}"> ${o.dir}${o.file}${o.mod?' [+]':''} </span>`;
+  const fNew=` <span class="${quiet}">${o.dir}</span><b>${o.file}</b>${o.mod?` <b class="fg-${slab?'paper':'ochre'}">[+]</b>`:''} `;
+  const L=o.order==='old'?stub+mode+br(false)+diag:stub+mode+fNew+diag;
+  const Rt=o.order==='old'?pos+fOld:br(true)+pos;
+  return `<div class="r fx ${o.edge} ${base}"><span>${L}</span><span class="grow"></span><span>${Rt}</span></div>`;
+}
+
+/* tmux status bar. Defaults draw the current bar. */
+function tb(o){
+  o={bg:'paper',layout:'old',session:'blue',clock:'full',copy:false,time:'06:39 PM',...o};
+  const copy=o.copy?` <b class="fg-ochre"> COPY </b>`:'';
+  if(o.layout==='new'){
+    const L=` <b class="fg-blue">1 nvim</b>   <span class="fg-quiet">2 server   3 logs</span>`;
+    return `<div class="r fx topbar bg-${o.bg}"><span>${L}</span><span class="grow"></span><span>${copy}<span class="fg-quiet">  wiki </span></span></div>`;
+  }
+  const ses=`<b class="fg-${o.session}"> ${IC.tmux}  wiki </b>`;
+  const mid=`<b class="fg-blue"> 1: nvim </b><span class="fg-${o.bg==='tint'?'quiet':'grey'}">  2: server    3: logs </span>`;
+  const clk=o.clock==='full'?`<b> ${o.time}, </b><span class="fg-grey">24-12-2026 </span>`:o.clock==='quiet'?`<span class="fg-quiet">18:39 </span>`:'';
+  return `<div class="r fx topbar bg-${o.bg}"><span>${ses}${copy}</span><span class="mid">${mid}</span><span class="grow"></span><span>${clk}</span></div>`;
+}
+
+/* starship prompt */
+function pr(o){
+  o={style:'old',fail:false,code:false,cmd:'',cursor:false,...o};
+  const l1=o.style==='old'
+    ?`<b class="fg-teal">dotfiles</b> on <b class="fg-purple">${IC.branch} paper-theme</b> <b class="fg-red">[?]</b>`
+    :`<b class="fg-blue">~/Developer/dotfiles</b> <span class="fg-quiet">${IC.branch} paper-theme</span> <b class="fg-ochre">?</b>`;
+  let ch;
+  if(o.code) ch=o.fail?`<b class="fg-red">2 ✗</b>`:`<b class="fg-green">❯</b>`;
+  else ch=`<b class="fg-${o.fail?'red':'green'}">⌘</b>`;
+  return R(l1)+R(`${ch} ${E(o.cmd)}${o.cursor?'<span class="curs"> </span>':''}`);
+}
+
+function win(inner,o){
+  o={cols:96,ch:26,bottom:22,tabs:'',cls:'',...o};
+  return `<div class="win ${o.cls}" style="--cols:${o.cols};--ch:${o.ch}px"><div class="tbar"><i class="r1"></i><i class="y1"></i><i class="g1"></i>${o.tabs}</div><div class="term" style="padding-bottom:${o.bottom}px">${inner}</div></div>`;
+}
+/* a Neovim window: code, statusline, command line */
+function nv(o){
+  o={ed:{from:8,to:15,cur:10},blank:1,sl:{},cmd:'',win:{},...o};
+  return win(ed(o.ed)+blanks(o.blank)+sl(o.sl)+R(o.cmd),o.win);
+}
+const LOG=[
+ '* ‹n:77d6a80› [Ghostty] Switch font to Berkeley Mono and increase size to 16',
+ '* ‹n:818a1d2› [Ghostty] Enable font ligatures by removing -liga feature flag',
+ '* ‹n:c1a91dc› [Vim] Reformat keymap table in CLAUDE.md',
+ '* ‹n:e395bfc› [Ghostty] Decrease font size from 16 to 14',
+ '* ‹n:80ea9e0› [Vim] Update plugins to latest versions',
+ '* ‹n:6124866› [Vim] Lazy-load telescope, blink.cmp, and mason',
+];
+
+/* ---------- scenes ---------- */
+function fullStack(n){ // n = new direction
+  const left=ed({from:8,to:19,cur:10,signs:{10:'E',15:'W'},letters:n})+
+    sl(n?{bg:'tint',stub:false,diag:'text',order:'new',pos:'quiet',modeStyle:'plain',dir:'paper/samples/',edge:'edgeL'}:{edge:'edgeL'})+R('');
+  const right=R('')+pr({style:n?'new':'old',code:n,cmd:'git log --oneline -3'})+
+    LOG.slice(0,3).map(l=>R(hl(l).slice(0,400))).join('')+R('')+pr({style:n?'new':'old',code:n,fail:true,cursor:true})+blanks(5);
+  const div=n?'<div class="vdiv sgl d-pale half"></div>':'<div class="vdiv dbl d-ink half"></div>';
+  return win(tb(n?{bg:'tint',layout:'new'}:{})+`<div class="panes"><div class="pane" style="width:76ch">${left}</div>${div}<div class="pane" style="width:43ch;overflow:hidden">${right}</div></div>`,{cols:120,bottom:14});
+}
+function splitScene(n){
+  const L=(n?'<span class="chip on">sample.go</span>':'')+ed({from:8,to:19,cur:10});
+  const Rr=(n?'<span class="chip">report.go [+]</span>':'')+ed({lines:GO2,from:1,to:12,cur:n?0:5,block:false});
+  return win(`<div class="panes"><div class="pane" style="width:52ch">${L}</div><div class="vdiv sgl d-ink"></div><div class="pane" style="width:51ch">${Rr}</div></div>`+sl({e:0,w:0})+R(''),{cols:104});
+}
+function tmuxPanes(n){
+  const d=n?'sgl':'dbl';
+  const a=pr({cmd:'git status --short'})+R('<span class="fg-red">??</span> htop/')+R('<span class="fg-red">??</span> paper/verify_prompt.py')+R('')+pr({cursor:true})+blanks(4);
+  const b=LOG.slice(0,4).map(l=>R(hl(l))).join('');
+  const c2=R('<span class="fg-grey">$ tail -f server.log</span>')+R('listening on :8080')+R('GET /pages 200 4ms')+R('GET /pages/7 200 2ms');
+  return win(tb({})+`<div class="panes"><div class="pane" style="width:44ch;overflow:hidden">${a}</div><div class="vdiv ${d} d-blue"></div><div class="pane" style="width:63ch;overflow:hidden">${b}<div class="hdiv ${d} ${n?'d-pale':'d-ink'}"></div>${c2}</div></div>`,{cols:108,bottom:12});
+}
+function tmuxBar(o,rows){
+  return win(tb(o)+LOG.map(l=>R(hl(l))).slice(0,rows||4).join('')+R('')+pr({cursor:true}),{cols:100,bottom:14});
+}
+function promptWin(o){
+  return win(pr({...o,cmd:'make verify'})+R('ok   palette')+R('ok   ghostty')+R('<span class="fg-red">FAIL</span> tmux: command-prompt background: expected #F6F6F3, actual #DED6C2')+R('make: *** [verify] Error 2')+R('')+pr({...o,fail:true,cursor:true})+blanks(1),{cols:84,bottom:14});
+}
+function colorTest(n){
+  const P=['#222222','#AE3312','#006C4C','#7E5800','#2759BC','#8A4192','#056872',n?'#74746F':'#C6C6C0','#6A6A66','#B81B00','#006C44','#8A5100','#1654CF','#9330A3','#006877','#222222'];
+  const line=a=>R(a.map(i=>`<span style="color:${P[i]}">${String(i).padStart(2)} Paper</span>`).join('  '));
+  const w=`style="color:${P[7]}"`;
+  return win(pr({cmd:'colortest'})+line([0,1,2,3,4,5,6,7])+line([8,9,10,11,12,13,14,15])+R('')+pr({cmd:'tool --help'})+
+    R(`  --depth N     how deep to follow links   <span ${w}>(default: 8)</span>`)+
+    R(`  --loud        print every link           <span ${w}>(default: off)</span>`)+
+    R(`<span ${w}>  Run with --verbose for the full list.</span>`)+R(''),{cols:84,bottom:14});
+}
+function tabsWin(n){
+  const tabs=`<div class="tabs"><span class="on">${n?'nvim':''}</span><span>${n?'zsh':''}</span><span>${n?'server.log':''}</span></div>`;
+  return win(R('')+pr({cursor:true})+blanks(3),{cols:96,bottom:14,tabs});
+}
+function selScene(n){
+  const lines=LOG.map((l,i)=>{const h=hl(l);return R(i>=1&&i<=3?`<span class="${n?'sel':'selblue'}">${h}</span>`:h)}).join('');
+  const t=win(tb({copy:true})+lines+R(''),{cols:84,bottom:14});
+  const v=win(ed({from:8,to:14,cur:11,sel:[8,11],block:true})+sl({mode:'VISUAL',e:0,w:0,loc:'11:5',pct:'40%'})+R('-- VISUAL LINE --'),{cols:84,cls:n?'cmt2':''});
+  return t+v;
+}
+function pickerScene(n){
+  const res=[
+   ['sample.go:24:9:','func (p ','Page',') Empty() bool {'],
+   ['sample.go:15:16:','func Lint(page ','Page',', depth int) error {'],
+   ['sample.go:9:6:','type ','Page',' struct {'],
+  ];
+  const row=(r,on)=>R(`${on?'<span class="fg-blue">&gt;</span>':' '} <span class="fg-teal">go</span> ${r[0]}${E(r[1])}<b class="fg-blue">${r[2]}</b>${E(r[3])}`,on?'sel':'');
+  const prompt=R(`<span class="fg-blue">&gt;</span> Page<span class="curs"> </span>`+' '.repeat(50)+`<span class="fg-grey">3 / 3</span>`);
+  let fl;
+  if(!n) fl=`<div class="float" style="left:calc(8px + 10ch);top:calc(8px + var(--ch));width:68ch"><div class="ttl"><b>Results</b></div>${blanks(5)}${row(res[0])}${row(res[1])}${row(res[2],true)}</div>
+     <div class="float" style="left:calc(8px + 10ch);top:calc(8px + var(--ch) * 10);width:68ch"><div class="ttl"><b>Live Grep</b></div>${prompt}</div>`;
+  else fl=`<div class="float soft" style="left:calc(8px + 10ch);top:calc(8px + var(--ch));width:68ch">${prompt}<div class="r" style="height:1px;background:var(--pale)"></div>${row(res[2],true)}${row(res[1])}${row(res[0])}${blanks(4)}</div>`;
+  return win(ed({from:8,to:19,cur:10,block:false})+fl+sl({mode:'INSERT',e:0,w:0,file:'[No Name]',loc:'1:7',pct:'Top'})+R('-- INSERT --'),{cols:90});
+}
+function detailScene(n){
+  const lines=GO.slice();
+  lines[16]='        ‹k:return› fmt.‹f:Errorf›(‹s:"lint %s: nested %d deep, limit is %d›‹e:\\n›‹s:"›, page.Title,';
+  return win(ed({lines,from:13,to:20,cur:19,signs:{15:'E',19:'W'},letters:n,wrap:{17:'depth, maxDepth)'},wrapMark:n?'↪ ':null})+blanks(1)+
+    sl({mode:'INSERT',loc:'19:5',pct:'70%'})+R(n?'':'-- INSERT --'),{cols:90});
+}
+
+/* ---------- the twenty findings ---------- */
+const BAR={ed:{from:8,to:15,cur:10,signs:{10:'E',15:'W'}}};
+const F=[
+{t:'Replace the black statusline with a tinted flat bar',sev:'High',layer:'Neovim',
+ why:'The bar is 14.7:1 against the page while the tmux bar is 1.0:1, so the eye goes to the bottom of the screen, not the code. Popular light themes use a bar barely darker than the page.',
+ change:'Every section sits on one tint (#E6E6E1, 1.16:1) with ink text. Nothing else changes here; the blocks and order are separate items below.',
+ b:()=>nv(BAR),a:()=>nv({...BAR,sl:{bg:'tint',stub:false}})},
+{t:'Put the filename first and quieten the position',sev:'High',layer:'Neovim',
+ why:'10:1 gets a bold blue block although it changes on every keystroke and the gutter already shows the line. The filename, the fact you look for most, is pale and last.',
+ change:'Order becomes mode, filename (bold, with a modified mark), diagnostics, then branch and position as quiet text.',
+ b:()=>nv({...BAR,sl:{mod:true}}),a:()=>nv({...BAR,sl:{order:'new',pos:'quiet',mod:true}})},
+{t:'Show the path, not just the file name',sev:'High',layer:'Neovim',
+ why:'autochdir makes the working directory the file\'s own folder, so the bar can only ever show a bare name. Two init.lua files look the same.',
+ change:'Show the path from the repository root, with the folders quiet and the file name bold. This means dropping autochdir or computing the path from the git root.',
+ note:'Shown on the current black bar so that only the path changes.',
+ b:()=>nv({...BAR,sl:{file:'init.lua',e:0,w:0}}),a:()=>nv({...BAR,sl:{order:'new',dir:'nvim/lua/paper/',file:'init.lua',e:0,w:0}})},
+{t:'Make tmux, Neovim and the prompt one system',sev:'High',layer:'All three',
+ why:'tmux is flat text, Neovim is a black slab with filled blocks, and the prompt uses a third set of colours. Active state, mode and branch each look different in every layer.',
+ change:'Both bars share one tinted strip. Bold ink names things, blue means focused, ochre means attention, red means failure only. tmux owns session and windows, Neovim owns the buffer, the prompt owns directory, branch and exit code.',
+ note:'This picture applies items 1, 2, 6, 7, 11, 12, 13, 14 and 15 together.',
+ b:()=>fullStack(false),a:()=>fullStack(true)},
+{t:'Label each split with its file',sev:'High',layer:'Neovim',
+ why:'With one global statusline, only the focused file is named. The other split is unlabelled, and both show a highlighted cursor line, so focus is hard to see.',
+ change:'A small label at the top right of each window, shown only when there are two or more, and the cursor line only in the focused window.',
+ b:()=>splitScene(false),a:()=>splitScene(true)},
+{t:'Show diagnostics as coloured text, not blocks',sev:'High',layer:'Neovim',
+ why:'Mode, errors, warnings and position are all filled blocks of the same strength, so a lint warning shouts as loudly as an error and the two butt together like a flag.',
+ change:'Counts become bold coloured letters. At most one filled block stays on the bar.',
+ note:'Shown with item 1 applied, because coloured text is too dim on the black bar.',
+ b:()=>nv({...BAR,sl:{i:2,h:1}}),a:()=>nv({...BAR,sl:{bg:'tint',stub:false,diag:'text',i:2,h:1}})},
+{t:'Remove the two black cells before the mode',sev:'Medium',layer:'Neovim',
+ why:'They line the mode block up with the number column, but the number column changes width between buffers, so it mostly reads as a stray gap.',
+ change:'The mode starts at the window edge with normal one-cell padding.',
+ b:()=>nv(BAR),a:()=>nv({...BAR,sl:{stub:false}})},
+{t:'Stop the bar floating above a strip of paper',sev:'Medium',layer:'Neovim and Ghostty',
+ why:'The command line row and the bottom padding sit under the black bar, so the slab cuts the page in two.',
+ change:'No separate change: the tinted bar in item 1 removes most of the effect. Accept this only if you want it fixed some other way and say how in the comment.',
+ b:()=>nv({ed:{from:8,to:13,cur:10},blank:2}),a:()=>nv({ed:{from:8,to:13,cur:10},blank:2,sl:{bg:'tint',stub:false}})},
+{t:'Let errors lead: darker red, fewer code colours',sev:'Medium',layer:'Palette',
+ why:'All six accents have the same lightness (about 6:1), so hue is the only signal and red, green and ochre are hard to tell apart for red-green colour blindness.',
+ change:'Red darkens to #96280B (7.4:1). Function calls fall back to ink; definitions stay bold blue.',
+ b:()=>nv({ed:{from:14,to:22,cur:0,signs:{17:'E'}},sl:{e:1,w:0,loc:'17:9',pct:'70%'},cmd:'<span class="fg-red">E: undefined: fmt.Errof</span>'}),
+ a:()=>nv({ed:{from:14,to:22,cur:0,signs:{17:'E'}},sl:{e:1,w:0,loc:'17:9',pct:'70%'},cmd:'<span class="fg-red">E: undefined: fmt.Errof</span>',win:{cls:'hue2'}})},
+{t:'Make ANSI white readable',sev:'Medium',layer:'Ghostty',
+ why:'Colour 7 is 1.58:1 on paper. Command-line tools that print secondary text in white, expecting a dark terminal, become almost invisible.',
+ change:'Colour 7 becomes #74746F (4.3:1). The pale grey used for borders keeps its value under its own name.',
+ b:()=>colorTest(false),a:()=>colorTest(true)},
+{t:'Reserve blue for what is focused',sev:'Medium',layer:'tmux and Neovim',
+ why:'The session name and the active window are both bold blue, so the bar shows two active things. NORMAL, the resting state, permanently wears the accent.',
+ change:'Session name becomes ink. NORMAL becomes plain bold text; only INSERT, VISUAL and REPLACE get a coloured block.',
+ b:()=>win(tb({})+ed({from:8,to:13,cur:10})+blanks(1)+sl({e:0,w:0})+R(''),{cols:100}),
+ a:()=>win(tb({session:'ink'})+ed({from:8,to:13,cur:10})+blanks(1)+sl({e:0,w:0,modeStyle:'plain',pos:'quiet'})+R(''),{cols:100})},
+{t:'Lighten pane borders so focus stands out',sev:'Medium',layer:'tmux',
+ why:'Inactive borders are ink at 14.7:1, heavier than the active blue at 6:1, and the double lines add a third stripe between panes.',
+ change:'Single lines. Inactive borders are pale, the active pane\'s border is blue.',
+ b:()=>tmuxPanes(false),a:()=>tmuxPanes(true)},
+{t:'Give the tmux bar an edge and drop the bold clock',sev:'Medium',layer:'tmux',
+ why:'The bar sits directly on the pane text with nothing to separate it, and its only bold ink is the time, which the macOS menu bar already shows.',
+ change:'The same tint as the statusline. The date goes, and the time becomes quiet 24-hour text.',
+ b:()=>tmuxBar({}),a:()=>tmuxBar({bg:'tint',clock:'quiet'})},
+{t:'Show the exit code when a command fails',sev:'Medium',layer:'Prompt',
+ why:'Success and failure are the same glyph in green and red, two colours of equal lightness. The status module is in the format but switched off, so the code never shows.',
+ change:'A failed command shows its code and a different glyph. Success uses a plain chevron.',
+ b:()=>promptWin({}),a:()=>promptWin({code:true})},
+{t:'Calm the prompt down',sev:'Medium',layer:'Prompt',
+ why:'Four bold colours in one line, and bold red appears just for untracked files, so red is on screen nearly all the time and stops meaning failure.',
+ change:'Blue directory with its path, quiet branch without "on", ochre mark for a dirty tree.',
+ b:()=>win(pr({cmd:'git status --short'})+R('<span class="fg-red">??</span> htop/')+R('<span class="fg-red">??</span> paper/verify_prompt.py')+R('')+pr({cursor:true})+blanks(1),{cols:84,bottom:14}),
+ a:()=>win(pr({style:'new',cmd:'git status --short'})+R('<span class="fg-red">??</span> htop/')+R('<span class="fg-red">??</span> paper/verify_prompt.py')+R('')+pr({style:'new',cursor:true})+blanks(1),{cols:84,bottom:14})},
+{t:'Label Ghostty tabs',sev:'Medium',layer:'Ghostty',
+ why:'The title is fixed to a blank, so every native tab is unlabelled.',
+ change:'Remove the blank title so tabs show what is running. If you never use Ghostty tabs, say so and I will hide the title bar instead.',
+ note:'The tab strip is an approximation of Ghostty\'s; this was read from the config, not captured.',
+ b:()=>tabsWin(false),a:()=>tabsWin(true)},
+{t:'Tighten the row height',sev:'Medium',layer:'Ghostty',
+ why:'35% gives 26px rows at 16px type, a line height of about 1.6. The median across 36 public Ghostty configs was 20%. You lose about one row in eight.',
+ change:'Cell and cursor height go to 20%, which gives 23px rows.',
+ b:()=>nv({ed:{from:1,to:14,cur:10},blank:0,sl:{e:0,w:0}}),
+ a:()=>nv({ed:{from:1,to:16,cur:10},blank:0,sl:{e:0,w:0},win:{ch:23}})},
+{t:'One selection colour everywhere, and darker comments',sev:'Medium',layer:'tmux and Neovim',
+ why:'tmux selects in solid blue with white text; Neovim and Ghostty use a pale tint and keep the text colours. Comments on a Neovim selection drop to 3.8:1.',
+ change:'tmux copy mode uses the same pale tint. Comment grey darkens to #5C5C58 (6.2:1 on paper, 4.7:1 on a selection).',
+ b:()=>selScene(false),a:()=>selScene(true)},
+{t:'Lift floats off the page',sev:'Medium',layer:'Neovim',
+ why:'Pickers and menus share the editor\'s background, so only a hairline separates them from the code they cover, and results hang at the bottom under an empty box.',
+ change:'Floats get a white surface with a pale border. The picker prompt moves to the top with results directly under it.',
+ note:'A simplified picker without its preview pane.',
+ b:()=>pickerScene(false),a:()=>pickerScene(true)},
+{t:'Small editor fixes',sev:'Low',layer:'Neovim',
+ why:'INSERT is announced twice, wrapped lines have no marker, and an error is a flame in the gutter but an E in the bar.',
+ change:'Hide the duplicate mode line, mark wrapped lines with ↪, and use the same E and W letters in the gutter as in the bar.',
+ b:()=>detailScene(false),a:()=>detailScene(true)},
+];
+F.forEach((f,i)=>{f.n=i+1;f.id='f'+String(i+1).padStart(2,'0')});
+
+/* ---------- page ---------- */
+const state={};F.forEach(f=>state[f.id]={v:'',c:''});
+const $=id=>document.getElementById(id);
+const KEY='paper-review-v1';
+let db=null;
+
+function build(){
+  $('index').innerHTML=F.map(f=>`<li><a href="#${f.id}"><span class="n">${f.n}</span><span class="dot" id="dot-${f.id}"></span><span class="t">${E(f.t)}</span></a></li>`).join('');
+  $('cards').innerHTML=F.map(f=>`
+  <article class="card" id="${f.id}">
+    <div class="head"><span class="num">${String(f.n).padStart(2,'0')}</span><h3>${E(f.t)}</h3><span class="pill ${f.sev}">${f.sev}</span><span class="layer">${E(f.layer)}</span></div>
+    <div class="words"><p><span class="k">Why</span>${E(f.why)}</p><p><span class="k">Proposed</span>${E(f.change)}</p></div>
+    ${f.note?`<p class="note">${E(f.note)}</p>`:''}
+    <div class="ba" id="ba-${f.id}">
+      <div class="tools"><button type="button" data-flip="${f.id}" aria-pressed="false">Flip in place</button><span class="note" id="fl-${f.id}"></span></div>
+      <div class="shot before"><span class="lab">Before, as it is now</span><div class="stage">${f.b()}</div></div>
+      <div class="shot after"><span class="lab after">After, as proposed</span><div class="stage">${f.a()}</div></div>
+    </div>
+    <div class="decide">
+      <button type="button" class="yes" data-v="accept" data-id="${f.id}" aria-pressed="false">Accept</button>
+      <button type="button" class="no" data-v="decline" data-id="${f.id}" aria-pressed="false">Decline</button>
+      <label for="c-${f.id}">Comment on change ${f.n}</label>
+      <textarea id="c-${f.id}" data-id="${f.id}" placeholder="Optional comment: what you would change, or why not"></textarea>
+    </div>
+  </article>`).join('');
+}
+function paint(){
+  let a=0,d=0;
+  F.forEach(f=>{
+    const s=state[f.id];if(s.v==='accept')a++;if(s.v==='decline')d++;
+    const card=$(f.id);card.classList.toggle('accept',s.v==='accept');card.classList.toggle('decline',s.v==='decline');
+    card.querySelectorAll('.decide button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===s.v)));
+    $('dot-'+f.id).className='dot '+s.v;
+    const ta=$('c-'+f.id);if(document.activeElement!==ta&&ta.value!==s.c)ta.value=s.c;
+  });
+  $('nA').textContent=a;$('nD').textContent=d;$('nU').textContent=F.length-a-d;
+}
+const timers={};
+function save(id,now){
+  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+  if(!db)return;
+  clearTimeout(timers[id]);
+  timers[id]=setTimeout(()=>{
+    const f=F.find(x=>x.id===id),s=state[id];
+    db.doc('decisions/'+id).set({id,number:f.n,title:f.t,verdict:s.v,comment:s.c,updated:Date.now()}).catch(()=>{$('sync').textContent='Could not save to the page; use Copy decisions'});
+  },now?0:700);
+}
+function summary(){
+  return 'Paper theme review decisions\n'+F.map(f=>{const s=state[f.id];
+    return `${f.n}. ${s.v==='accept'?'ACCEPT':s.v==='decline'?'DECLINE':'undecided'} - ${f.t}${s.c?'\n   comment: '+s.c:''}`}).join('\n');
+}
+function start(saved){
+  build();
+  try{const l=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in l)if(state[k])state[k]={v:l[k].v||'',c:l[k].c||''}}catch(e){}
+  if(saved)for(const k in saved)if(state[k])state[k]={v:saved[k].v||'',c:saved[k].c||''};
+  paint();
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('button');
+    if(b&&b.dataset.v){const s=state[b.dataset.id];s.v=s.v===b.dataset.v?'':b.dataset.v;paint();save(b.dataset.id,true);return}
+    if(b&&b.dataset.flip){const ba=$('ba-'+b.dataset.flip);const on=ba.classList.toggle('flip');ba.classList.remove('show-after');b.setAttribute('aria-pressed',String(on));
+      $('fl-'+b.dataset.flip).textContent=on?'Click the picture to switch between before and after':'';return}
+    const st=e.target.closest('.ba.flip .stage');if(st)st.closest('.ba').classList.toggle('show-after');
+  });
+  document.addEventListener('input',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&t.dataset.id){state[t.dataset.id].c=t.value;save(t.dataset.id)}});
+  $('copy').addEventListener('click',async()=>{
+    const b=$('copy');
+    try{await navigator.clipboard.writeText(summary());b.textContent='Copied'}catch(e){b.textContent='Copy failed'}
+    setTimeout(()=>b.textContent='Copy decisions',1600);
+  });
+  window.claude?.hot?.snapshot?.(()=>state);
+  // is Berkeley Mono really there?
+  try{const c=document.createElement('canvas').getContext('2d'),s='mmmmmmmmmmlliiWW@@';
+    c.font='32px serif';const w0=c.measureText(s).width;c.font='32px "Berkeley Mono", serif';
+    if(c.measureText(s).width===w0)$('fontwarn').hidden=false}catch(e){}
+  // shared store, so the decisions can be read back
+  (async()=>{
+    try{
+      db=await window.claude?.use?.('db');
+      if(!db)return;
+      const snap=await db.collection('decisions').get();
+      (snap.docs||[]).forEach(d=>{const x=d.data();const id=x&&x.id;if(id&&state[id])state[id]={v:x.verdict||'',c:x.comment||''}});
+      paint();$('sync').textContent='Saved with this page';
+    }catch(e){db=null}
+  })();
+}
+if(window.claude?.hot?.ready)window.claude.hot.ready(d=>start(d&&d.f01?d:null));else start(null);
+</script>
+</body>
+</html>
