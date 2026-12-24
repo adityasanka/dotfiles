@@ -17,12 +17,20 @@ return {
 			},
 			sections = {
 				lualine_a = {
-					-- two cells on the left (the sign column's width), so the mode
-					-- starts where the line numbers and the tmux session name do
-					{ "mode", padding = { left = 2, right = 1 } },
+					-- two paper cells (the sign column's width), so the bar starts
+					-- where the line numbers do
+					{
+						function()
+							return "  "
+						end,
+						padding = 0,
+						color = { fg = colors.paper, bg = colors.paper },
+					},
+					"mode",
 				},
 				lualine_b = {
-					{ "branch", icon = "" },
+					-- same branch glyph as the starship prompt
+					{ "branch", icon = "" },
 				},
 				lualine_c = {
 					{
