@@ -129,7 +129,7 @@ local function check_editor_groups()
 			CursorLine = { bg = c.cursorline },
 			CursorLineNr = { fg = c.ink, bold = true },
 			LineNr = { fg = c.grey },
-			WinSeparator = { fg = c.ink },
+			WinSeparator = { fg = c.pale },
 			NonText = { fg = c.pale },
 			Whitespace = { fg = c.pale },
 			EndOfBuffer = { fg = c.paper },
@@ -141,11 +141,17 @@ local function check_editor_groups()
 			SignColumn = { fg = c.grey, bg = c.paper },
 			ColorColumn = { bg = c.cursorline },
 			Folded = { fg = c.grey, bg = c.cursorline },
-			StatusLine = { fg = c.paper, bg = c.ink },
-			Pmenu = { fg = c.ink, bg = c.paper },
-			PmenuSel = { bg = c.selection },
-			NormalFloat = { fg = c.ink, bg = c.paper },
-			FloatBorder = { fg = c.ink, bg = c.paper },
+			StatusLine = { fg = c.ink, bg = c.tint },
+			StatusLineNC = { fg = c.grey, bg = c.tint },
+			TabLine = { fg = c.grey, bg = c.tint },
+			TabLineFill = { fg = c.grey, bg = c.tint },
+			TabLineSel = { fg = c.blue, bg = c.tint, bold = true },
+			WinBar = { fg = c.ink, bg = c.paper, bold = true },
+			WinBarNC = { fg = c.grey, bg = c.paper },
+			Pmenu = { fg = c.ink, bg = c.float },
+			PmenuSel = { fg = c.ink, bg = c.selection, bold = true },
+			NormalFloat = { fg = c.ink, bg = c.float },
+			FloatBorder = { fg = c.pale, bg = c.float },
 			Title = { fg = c.ink, bold = true },
 			Directory = { fg = c.blue },
 			ErrorMsg = { fg = c.red },
@@ -171,8 +177,9 @@ end
 ------------------------------------------
 local function check_interface_groups()
 	local expected = {
-		FloatTitle = { fg = c.ink, bg = c.paper, bold = true },
-		PmenuBorder = { fg = c.ink, bg = c.paper },
+		FloatTitle = { fg = c.ink, bg = c.float, bold = true },
+		FloatFooter = { fg = c.grey, bg = c.float },
+		PmenuBorder = { fg = c.pale, bg = c.float },
 		Added = { fg = c.green },
 		Changed = { fg = c.blue },
 		Removed = { fg = c.red },
@@ -191,31 +198,34 @@ end
 -- One table per plugin. The run without plugins proves that the colourscheme
 -- defines these; the run with every plugin loaded, that nothing replaces them.
 local function plugin_groups()
-	local float = { fg = c.ink, bg = c.paper }
-	local title = { fg = c.ink, bg = c.paper, bold = true }
+	local panel = { fg = c.ink, bg = c.paper }
+	local float = { fg = c.ink, bg = c.float }
+	local border = { fg = c.pale, bg = c.float }
+	local title = { fg = c.ink, bg = c.float, bold = true }
 	local match = { fg = c.blue, bold = true }
-	local selected = { bg = c.selection }
+	local selected = { fg = c.ink, bg = c.selection, bold = true }
+	local marked = { bg = c.selection }
 	local groups = {
 		telescope = {
 			TelescopeNormal = float,
-			TelescopeBorder = float,
+			TelescopeBorder = border,
 			TelescopeTitle = title,
 			TelescopeSelection = selected,
 			TelescopeSelectionCaret = { fg = c.blue, bg = c.selection, bold = true },
 			TelescopeMatching = match,
 			TelescopePromptPrefix = match,
 			TelescopePromptCounter = { fg = c.grey },
-			TelescopePreviewLine = selected,
+			TelescopePreviewLine = marked,
 		},
 		["blink.cmp"] = {
 			BlinkCmpMenu = float,
-			BlinkCmpMenuBorder = float,
+			BlinkCmpMenuBorder = border,
 			BlinkCmpMenuSelection = selected,
 			BlinkCmpLabel = { fg = c.ink },
 			BlinkCmpLabelMatch = match,
 			BlinkCmpDoc = float,
-			BlinkCmpDocBorder = float,
-			BlinkCmpSignatureHelpBorder = float,
+			BlinkCmpDocBorder = border,
+			BlinkCmpSignatureHelpBorder = border,
 			BlinkCmpGhostText = { fg = c.ghost },
 			BlinkCmpKindFunction = { fg = c.blue },
 			BlinkCmpKindStruct = { fg = c.teal },
@@ -224,7 +234,7 @@ local function plugin_groups()
 			BlinkCmpKindVariable = { fg = c.ink },
 		},
 		trouble = {
-			TroubleNormal = float,
+			TroubleNormal = panel,
 			TroubleText = { fg = c.ink },
 			TroubleFilename = { fg = c.ink, bold = true },
 			TroubleCount = { fg = c.grey },
@@ -269,7 +279,7 @@ local function plugin_groups()
 		["which-key"] = {
 			WhichKey = match,
 			WhichKeyNormal = float,
-			WhichKeyBorder = float,
+			WhichKeyBorder = border,
 			WhichKeyTitle = title,
 			WhichKeyGroup = { fg = c.purple },
 			WhichKeyDesc = { fg = c.ink },
@@ -284,7 +294,7 @@ local function plugin_groups()
 		},
 		aerial = {
 			AerialNormal = { fg = c.ink },
-			AerialLine = selected,
+			AerialLine = marked,
 			AerialGuide = { fg = c.grey },
 			AerialFunctionIcon = { fg = c.blue },
 			AerialMethodIcon = { fg = c.blue },
@@ -299,6 +309,8 @@ local function plugin_groups()
 		},
 		["zen-mode"] = { ZenBg = { fg = c.paper, bg = c.paper } },
 		mason = {
+			LazyNormal = float,
+			MasonNormal = float,
 			MasonHeader = { fg = c.paper, bg = c.ink, bold = true },
 			MasonHighlight = { fg = c.blue },
 			MasonMuted = { fg = c.grey },
@@ -401,7 +413,9 @@ local ROLES = {
 	keyword = { fg = c.purple },
 	string = { fg = c.green },
 	constant = { fg = c.ochre },
-	call = { fg = c.blue },
+	call = { fg = c.ink },
+	-- legacy syntax does not tell a call from a definition
+	["function"] = { fg = c.blue },
 	definition = { fg = c.blue, bold = true },
 	type = { fg = c.teal },
 	comment = { fg = c.grey },
@@ -428,14 +442,8 @@ local function check_syntax_groups()
 				"@lsp.type.enumMember",
 				"@lsp.typemod.variable.readonly.go",
 			},
-			call = {
-				"Function",
-				"@function.call",
-				"@function.method.call",
-				"@function.builtin",
-				"@lsp.type.function",
-				"@lsp.type.method",
-			},
+			["function"] = { "Function" },
+			call = { "@function.call", "@function.method.call", "@function.builtin", "@constructor.go" },
 			definition = {
 				"@function",
 				"@function.method",
@@ -461,6 +469,8 @@ local function check_syntax_groups()
 			escape = { "SpecialChar", "@string.escape" },
 			variable = { "Identifier", "@variable", "@variable.parameter", "@variable.member", "@property", "@module" },
 			none = {
+				"@lsp.type.function",
+				"@lsp.type.method",
 				"@lsp.type.variable",
 				"@lsp.type.parameter",
 				"@lsp.type.property",
@@ -648,50 +658,287 @@ local MODES = {
 	visual = c.purple,
 	replace = c.red,
 	command = c.ochre,
+	terminal = c.green,
 }
 
 local function check_statusline_theme()
 	local theme = dofile(env.PAPER_CONFIG .. "/lua/lualine/themes/paper.lua")
+	local quiet = { fg = c.grey, bg = c.tint }
 	for mode, color in vim.spairs(MODES) do
-		expect("lualine theme " .. mode .. " mode block", { fg = c.paper, bg = color, gui = "bold" }, theme[mode].a)
-		for _, section in ipairs({ "b", "c" }) do
-			expect(("lualine theme %s.%s bg"):format(mode, section), c.ink, theme[mode][section].bg)
+		expect("lualine theme " .. mode .. " mode text", { fg = color, bg = c.tint, gui = "bold" }, theme[mode].a)
+		for _, section in ipairs({ "b", "c", "x", "y", "z" }) do
+			expect(("lualine theme %s.%s"):format(mode, section), quiet, theme[mode][section])
 		end
-		expect(("lualine theme %s.b fg"):format(mode), c.paper, theme[mode].b.fg)
+	end
+	for _, section in ipairs({ "a", "b", "c", "x", "y", "z" }) do
+		expect("lualine theme inactive." .. section, quiet, theme.inactive[section])
 	end
 end
 
-local function check_statusline()
-	for mode, color in vim.spairs(MODES) do
-		expect_group("lualine_a_" .. mode, { fg = c.paper, bg = color, bold = true })
-		expect_group("lualine_b_" .. mode, { fg = c.paper, bg = c.ink })
-		expect_group("lualine_c_" .. mode, { fg = c.pale, bg = c.ink })
+--- The cells of a screen row: text, and the style of each character.
+local function drawn_row(row, from, to)
+	local text, styles = {}, {}
+	for col = from or 0, to or vim.o.columns - 1 do
+		local cell = vim.api.nvim__inspect_cell(1, row, col)
+		local hl = cell[2] or {}
+		text[#text + 1] = cell[1]
+		styles[#styles + 1] = {
+			fg = hex(hl.foreground) or palette.foreground,
+			bg = hex(hl.background) or palette.background,
+			bold = hl.bold,
+		}
 	end
+	return table.concat(text), styles, text
+end
 
-	-- as drawn, with a split open: one bar, the full width, ink between blocks
-	vim.cmd("vsplit")
-	local namespace = vim.api.nvim_create_namespace("paper_diagnostics")
-	vim.diagnostic.set(
-		namespace,
-		0,
-		{ { lnum = 0, col = 0, message = "a problem", severity = vim.diagnostic.severity.ERROR } }
-	)
+--- Expects `part` in a drawn row, every character of it in one style.
+local function expect_drawn(what, row, part, hl)
+	local _, styles, cells = drawn_row(row)
+	local length = vim.fn.strchars(part)
+	for first = 1, #cells - length + 1 do
+		if table.concat(cells, "", first, first + length - 1) == part then
+			for i = first, first + length - 1 do
+				if cells[i] ~= " " and style(styles[i]) ~= style(hl) then
+					return expect(what .. " " .. part, style(hl), style(styles[i]))
+				end
+			end
+			return
+		end
+	end
+	expect(what, part, table.concat(cells))
+end
+
+local function redraw_statusline()
 	require("lualine").refresh({ force = true })
 	vim.cmd("redraw!")
-	local row = vim.o.lines - vim.o.cmdheight - 1
-	local text, backgrounds = {}, {}
-	for col = 0, vim.o.columns - 1 do
-		local cell = vim.api.nvim__inspect_cell(1, row, col)
-		text[#text + 1] = cell[1]
-		backgrounds[hex((cell[2] or {}).background) or "default"] = true
+	return vim.o.lines - vim.o.cmdheight - 1
+end
+
+local function check_statusline()
+	local quiet = { fg = c.grey, bg = c.tint }
+	for mode, color in vim.spairs(MODES) do
+		expect_group("lualine_a_" .. mode, { fg = color, bg = c.tint, bold = true })
+		expect_group("lualine_b_" .. mode, quiet)
+		expect_group("lualine_c_" .. mode, quiet)
 	end
-	-- two ink cells first: the mode block starts under the number column
-	expect("statusline mode text", "NORMAL", table.concat(text):match("^   (%u+) "))
-	expect("statusline inset background", c.ink, hex((vim.api.nvim__inspect_cell(1, row, 1)[2] or {}).background))
-	expect("statusline mode block start background", c.blue, hex((vim.api.nvim__inspect_cell(1, row, 2)[2] or {}).background))
-	expect("statusline diagnostics text", "E 1", table.concat(text):match("E %d+"))
-	expect("statusline backgrounds", { [c.ink] = true, [c.blue] = true, [c.red] = true }, backgrounds)
+
+	-- as drawn, with a split open, in a file deep in a repository
+	local repository = vim.fn.getcwd() .. "/repository"
+	vim.fn.mkdir(repository .. "/.git", "p")
+	vim.fn.writefile({ "ref: refs/heads/main" }, repository .. "/.git/HEAD")
+	vim.fn.mkdir(repository .. "/pkg/lint", "p")
+	vim.fn.writefile({ "one", "two" }, repository .. "/pkg/lint/100%.txt")
+	vim.cmd.edit(vim.fn.fnameescape(repository .. "/pkg/lint/100%.txt"))
+	vim.cmd("vsplit")
+	local severity = vim.diagnostic.severity
+	local namespace = vim.api.nvim_create_namespace("paper_diagnostics")
+	local function diagnose(...)
+		vim.diagnostic.set(
+			namespace,
+			0,
+			vim.tbl_map(function(level)
+				return { lnum = 0, col = 0, message = "a problem", severity = level }
+			end, { ... })
+		)
+	end
+	diagnose(severity.ERROR, severity.WARN, severity.WARN, severity.INFO, severity.HINT)
+	vim.api.nvim_buf_set_lines(0, 0, 1, false, { "changed" })
+	vim.wait(200)
+	local row = redraw_statusline()
+
+	local text, styles = drawn_row(row)
+	local expected_left = " NORMAL  pkg/lint/100%.txt [+]  E1 W2 I1 H1 "
+	expect("statusline left side", expected_left, text:sub(1, #expected_left))
+	expect("statusline right side", "\u{f418} main  1:1  Top ", text:match("\u{f418}.*$"))
+	local backgrounds = {}
+	for _, cell in ipairs(styles) do
+		backgrounds[cell.bg] = true
+	end
+	expect("statusline backgrounds", { [c.tint] = true }, backgrounds)
+	expect_drawn("statusline mode", row, "NORMAL", { fg = c.blue, bg = c.tint, bold = true })
+	expect_drawn("statusline directory", row, "pkg/lint/", quiet)
+	expect_drawn("statusline file name", row, "100%.txt", { fg = c.ink, bg = c.tint, bold = true })
+	expect_drawn("statusline modified mark", row, "[+]", { fg = c.ochre, bg = c.tint, bold = true })
+	expect_drawn("statusline errors", row, "E1", { fg = c.red, bg = c.tint, bold = true })
+	expect_drawn("statusline warnings", row, "W2", { fg = c.ochre, bg = c.tint, bold = true })
+	expect_drawn("statusline infos", row, "I1", { fg = c.blue, bg = c.tint, bold = true })
+	expect_drawn("statusline hints", row, "H1", { fg = c.teal, bg = c.tint, bold = true })
+	expect_drawn("statusline branch", row, "\u{f418} main", quiet)
+	expect_drawn("statusline position", row, "1:1  Top", quiet)
+
+	-- only severities that occur, and the same letters in the gutter
+	diagnose(severity.WARN)
+	vim.cmd("silent undo")
+	vim.bo.readonly = true
+	row = redraw_statusline()
+	text = drawn_row(row)
+	expected_left = " NORMAL  pkg/lint/100%.txt [RO]  W1  "
+	expect("statusline with one warning", expected_left, text:sub(1, #expected_left))
+	expect_drawn("statusline read-only mark", row, "[RO]", quiet)
+	vim.bo.readonly = false
+	for letter, sign in pairs({
+		E = { severity.ERROR, c.red },
+		W = { severity.WARN, c.ochre },
+		I = { severity.INFO, c.blue },
+		H = { severity.HINT, c.teal },
+	}) do
+		diagnose(sign[1])
+		vim.cmd("redraw!")
+		local position = vim.api.nvim_win_get_position(0)
+		local gutter, gutter_styles = drawn_row(position[1] + 1, position[2], position[2] + 1)
+		expect("sign " .. letter, letter .. " ", gutter)
+		expect("sign " .. letter .. " colour", sign[2], gutter_styles[1].fg)
+	end
 	vim.diagnostic.reset(namespace, 0)
+	vim.cmd("only")
+
+	-- a long path gives way in a narrow window; the file name stays whole
+	local deep = "internal/services/knowledge/indexing/pipelines"
+	vim.fn.mkdir(repository .. "/" .. deep, "p")
+	vim.cmd.edit(vim.fn.fnameescape(repository .. "/" .. deep .. "/incremental_reindex_worker.go"))
+	vim.bo.modified = true
+	diagnose(severity.ERROR, severity.WARN, severity.HINT)
+	for columns, path in pairs({
+		[160] = "i/s/k/i/pipelines/incremental_reindex_worker.go [+]  E1 W1 H1 ",
+		[80] = "…/incremental_reindex_worker.go [+]  E1 W1 H1 ",
+	}) do
+		vim.o.columns = columns
+		text = drawn_row(redraw_statusline())
+		expected_left = " NORMAL  " .. path
+		expect(("statusline in %d columns"):format(columns), expected_left, text:sub(1, #expected_left))
+		expect(("statusline branch in %d columns"):format(columns), columns >= 100, text:find("\u{f418}") ~= nil)
+	end
+	vim.o.columns = 160
+	vim.bo.modified = false
+	vim.diagnostic.reset(namespace, 0)
+
+	-- buffers that are not files
+	for _, command in ipairs({ "enew", "help", "terminal", "copen", "Oil", "Alpha" }) do
+		local ok, err = pcall(vim.cmd, command)
+		expect("statusline with " .. command, true, ok or err)
+		vim.wait(100)
+		expect("statusline with " .. command .. " mode", "NORMAL", drawn_row(redraw_statusline()):match("^ (%u+) "))
+		vim.cmd("silent! only")
+	end
+	vim.cmd.edit("sample.go")
+end
+
+local function check_file_path()
+	local shorten = require("core.file_path").shorten
+	local path = "lua/plugins/ui/status-line.lua"
+	for _, case in ipairs({
+		{ path, 30, "lua/plugins/ui/", "status-line.lua" },
+		{ path, 29, "l/p/ui/", "status-line.lua" },
+		{ path, 21, "…/ui/", "status-line.lua" },
+		{ path, 19, "…/", "status-line.lua" },
+		{ path, 5, "…/", "status-line.lua" },
+		{ ".config/nvim/init.lua", 16, ".c/nvim/", "init.lua" },
+		{ "init.lua", 4, "", "init.lua" },
+	}) do
+		local directory, name = shorten(case[1], case[2])
+		expect(("path %s in %d cells"):format(case[1], case[2]), { case[3], case[4] }, { directory, name })
+	end
+end
+
+------------------------------------------
+-- splits
+------------------------------------------
+local function check_splits()
+	local label = "%=%t "
+	local function bars()
+		vim.wait(50)
+		return vim.tbl_map(function(win)
+			return vim.wo[win].winbar
+		end, vim.api.nvim_tabpage_list_wins(0))
+	end
+	vim.cmd("silent! only")
+	vim.cmd.edit("sample.go")
+	expect("window labels, one window", { "" }, bars())
+	vim.cmd.vsplit("sample.ts")
+	expect("window labels, two files", { label, label }, bars())
+	vim.cmd("redraw!")
+
+	-- the focused window is on the right
+	local right = vim.api.nvim_win_get_position(0)
+	local left_text = drawn_row(right[1], 0, right[2] - 2)
+	local right_text = drawn_row(right[1], right[2])
+	expect("window label, left", "sample.go ", left_text:match("%S+ $"))
+	expect("window label, right", "sample.ts ", right_text:match("%S+ $"))
+	expect_drawn("window label, unfocused", right[1], "sample.go", { fg = c.grey, bg = c.paper })
+	expect_drawn("window label, focused", right[1], "sample.ts", { fg = c.ink, bg = c.paper, bold = true })
+	expect_drawn("window separator", right[1] + 1, "│", { fg = c.pale, bg = c.paper })
+
+	-- rows with a cursor line, by the background of the last text column
+	local function cursor_lines(last_column)
+		local count = 0
+		for row = right[1] + 1, right[1] + 10 do
+			local _, styles = drawn_row(row, last_column, last_column)
+			count = count + (styles[1].bg == c.cursorline and 1 or 0)
+		end
+		return count
+	end
+	vim.cmd("windo normal! gg")
+	vim.wait(50)
+	vim.cmd("redraw!")
+	expect(
+		"cursor lines, right window focused",
+		{ 0, 1 },
+		{ cursor_lines(right[2] - 2), cursor_lines(vim.o.columns - 1) }
+	)
+	vim.cmd("wincmd h")
+	vim.wait(50)
+	vim.cmd("redraw!")
+	expect(
+		"cursor lines, left window focused",
+		{ 1, 0 },
+		{ cursor_lines(right[2] - 2), cursor_lines(vim.o.columns - 1) }
+	)
+	-- the options of an unfocused window must not come along with its buffer
+	vim.cmd.edit("sample.ts")
+	vim.wait(50)
+	expect("cursor line after opening the other buffer", "both", vim.wo.cursorlineopt)
+	vim.cmd.edit("sample.go")
+	-- switched off on purpose stays off
+	vim.wo.cursorline = false
+	vim.cmd("wincmd l")
+	vim.wait(50)
+	vim.cmd("wincmd h")
+	vim.wait(50)
+	expect("cursor line switched off by hand", false, vim.wo.cursorline)
+	vim.wo.cursorline = true
+
+	-- floats start as a copy of the window, but without its label
+	local config = { relative = "editor", row = 1, col = 1, width = 9, height = 3, style = "minimal" }
+	local float = vim.api.nvim_open_win(0, false, config)
+	expect("window label of a float", "", vim.wo[float].winbar)
+	vim.api.nvim_win_close(float, true)
+	require("telescope.builtin").find_files({ cwd = vim.fn.getcwd() })
+	vim.wait(500)
+	local seen = {}
+	for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+		if vim.api.nvim_win_get_config(win).relative ~= "" then
+			seen[vim.wo[win].winbar] = true
+		end
+	end
+	expect("window labels of the picker", { [""] = true }, seen)
+	require("telescope.actions").close(vim.api.nvim_get_current_buf())
+	vim.wait(50)
+
+	-- both sides of a diff start on the same row
+	vim.cmd("windo diffthis")
+	expect("window labels, diff of two files", { label, label }, bars())
+	vim.cmd("windo diffoff")
+	vim.cmd("rightbelow vnew")
+	vim.bo.buftype = "nofile"
+	vim.cmd("diffthis | wincmd h | diffthis")
+	expect("window labels, diff against a plugin's buffer", { label, "", "" }, bars())
+	vim.cmd("diffoff!")
+
+	vim.cmd("only")
+	expect("window labels, one window left", { "" }, bars())
+	vim.cmd("rightbelow vnew")
+	vim.bo.buftype = "nofile"
+	expect("window labels, one file and a panel", { "", "" }, bars())
 	vim.cmd("only")
 end
 
@@ -740,6 +987,8 @@ local function run()
 	expect("background", "light", vim.o.background)
 	if full then
 		expect("laststatus", 3, vim.o.laststatus)
+		expect("showmode", false, vim.o.showmode)
+		expect("showbreak", "↪ ", vim.o.showbreak)
 		expect("fillchars", { eob = " ", diff = "╱" }, vim.opt.fillchars:get())
 		expect("catppuccin loaded", false, package.loaded["catppuccin"] ~= nil)
 	else
@@ -769,7 +1018,9 @@ local function run()
 		)
 	end
 	if full then
+		check_file_path()
 		check_statusline()
+		check_splits()
 		check_plugin_groups()
 		check_borders()
 		check_no_stray_colours()

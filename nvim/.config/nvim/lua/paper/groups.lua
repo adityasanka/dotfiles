@@ -3,7 +3,11 @@ local M = {}
 ---@param c table<string, string> colours by role, see paper.colors()
 ---@return table<string, vim.api.keyset.highlight>
 function M.get(c)
-	local bar = { fg = c.paper, bg = c.ink }
+	local bar = { fg = c.ink, bg = c.tint }
+	local quiet_bar = { fg = c.grey, bg = c.tint }
+	local float = { fg = c.ink, bg = c.float }
+	local float_border = { fg = c.pale, bg = c.float }
+	local selected = { fg = c.ink, bg = c.selection, bold = true }
 	local definition = { fg = c.blue, bold = true }
 	local current_match = { fg = c.paper, bg = c.ochre }
 
@@ -27,7 +31,7 @@ function M.get(c)
 		SignColumn = { fg = c.grey, bg = c.paper },
 		FoldColumn = { fg = c.grey, bg = c.paper },
 		Folded = { fg = c.grey, bg = c.cursorline },
-		WinSeparator = { fg = c.ink },
+		WinSeparator = { fg = c.pale },
 		VertSplit = { link = "WinSeparator" },
 		-- blank through fillchars; this covers a window that sets its own
 		EndOfBuffer = { fg = c.paper },
@@ -49,15 +53,19 @@ function M.get(c)
 		SnippetTabstop = { bg = c.selection },
 
 		StatusLine = bar,
-		StatusLineNC = { fg = c.pale, bg = c.ink },
+		StatusLineNC = quiet_bar,
 		StatusLineRemote = bar,
 		StatusLineTerm = { link = "StatusLine" },
 		StatusLineTermNC = { link = "StatusLineNC" },
-		TabLine = { fg = c.pale, bg = c.ink },
-		TabLineFill = bar,
-		TabLineSel = { fg = c.ink, bg = c.paper, bold = true },
-		WinBar = { fg = c.ink, bold = true },
-		WinBarNC = { fg = c.grey },
+		-- parts of the file path, used in status-line.lua
+		StatusLineDirectory = quiet_bar,
+		StatusLineFile = { fg = c.ink, bg = c.tint, bold = true },
+		StatusLineModified = { fg = c.ochre, bg = c.tint, bold = true },
+		TabLine = quiet_bar,
+		TabLineFill = quiet_bar,
+		TabLineSel = { fg = c.blue, bg = c.tint, bold = true },
+		WinBar = { fg = c.ink, bg = c.paper, bold = true },
+		WinBarNC = { fg = c.grey, bg = c.paper },
 
 		Title = { fg = c.ink, bold = true },
 		Directory = { fg = c.blue },
@@ -78,17 +86,17 @@ function M.get(c)
 		------------------------------------------
 		-- popup menu and floats
 		------------------------------------------
-		Pmenu = { fg = c.ink, bg = c.paper },
-		PmenuSel = { bg = c.selection },
+		Pmenu = float,
+		PmenuSel = selected,
 		PmenuKind = { fg = c.teal },
-		PmenuKindSel = { fg = c.teal, bg = c.selection },
+		PmenuKindSel = selected,
 		PmenuExtra = { fg = c.grey },
-		PmenuExtraSel = { fg = c.grey, bg = c.selection },
+		PmenuExtraSel = selected,
 		PmenuMatch = { fg = c.blue, bold = true },
 		PmenuMatchSel = { fg = c.blue, bold = true },
 		PmenuSbar = { bg = c.cursorline },
 		PmenuThumb = { bg = c.pale },
-		PmenuBorder = { fg = c.ink, bg = c.paper },
+		PmenuBorder = float_border,
 		PmenuShadow = { bg = c.ink, blend = 80 },
 		PmenuShadowThrough = { bg = c.ink, blend = 100 },
 		WildMenu = { link = "PmenuSel" },
@@ -96,10 +104,10 @@ function M.get(c)
 		ComplHint = { fg = c.ghost },
 		ComplHintMore = { fg = c.ghost },
 		PreInsert = { fg = c.ghost },
-		NormalFloat = { fg = c.ink, bg = c.paper },
-		FloatBorder = { fg = c.ink, bg = c.paper },
-		FloatTitle = { fg = c.ink, bg = c.paper, bold = true },
-		FloatFooter = { fg = c.grey, bg = c.paper },
+		NormalFloat = float,
+		FloatBorder = float_border,
+		FloatTitle = { fg = c.ink, bg = c.float, bold = true },
+		FloatFooter = { fg = c.grey, bg = c.float },
 		FloatShadow = { bg = c.ink, blend = 80 },
 		FloatShadowThrough = { bg = c.ink, blend = 100 },
 
@@ -199,16 +207,17 @@ function M.get(c)
 		["@character"] = { fg = c.green },
 		["@character.special"] = { fg = c.red },
 
-		-- @function and @function.method are definitions; the rest are uses
+		-- @function and @function.method are definitions and stand out; a call
+		-- is plain text
 		["@function"] = definition,
 		["@function.method"] = definition,
-		["@function.call"] = { fg = c.blue },
-		["@function.method.call"] = { fg = c.blue },
-		["@function.builtin"] = { fg = c.blue },
+		["@function.call"] = { fg = c.ink },
+		["@function.method.call"] = { fg = c.ink },
+		["@function.builtin"] = { fg = c.ink },
 		["@function.macro"] = { fg = c.blue },
 		["@constructor"] = { fg = c.teal },
 		-- the Go query captures calls to newX() and makeX()
-		["@constructor.go"] = { fg = c.blue },
+		["@constructor.go"] = { fg = c.ink },
 		-- the Lua query captures the braces of a table
 		["@constructor.lua"] = { fg = c.grey },
 
@@ -249,11 +258,8 @@ function M.get(c)
 
 		------------------------------------------
 		-- LSP semantic tokens
-		-- drawn over Treesitter, and attributes add up: a definition stays bold
-		-- under the plain blue of @lsp.type.function
+		-- drawn over Treesitter, which already tells a call from a definition
 		------------------------------------------
-		["@lsp.type.function"] = { fg = c.blue },
-		["@lsp.type.method"] = { fg = c.blue },
 		["@lsp.type.macro"] = { fg = c.blue },
 		["@lsp.type.type"] = { fg = c.teal },
 		["@lsp.type.class"] = { fg = c.teal },
@@ -276,12 +282,14 @@ function M.get(c)
 	end
 
 	-- Tokens that know less than Treesitter does: a string token would paint
-	-- over the escapes in it, a variable token over constants. Left empty so
-	-- that the Treesitter colour shows.
+	-- over the escapes in it, a variable token over constants, a function token
+	-- over the difference between a call and a definition. Left empty so that the
+	-- Treesitter colour shows.
 	-- stylua: ignore
 	for _, kind in ipairs({
 		"variable", "parameter", "property", "event", "namespace", "comment",
 		"string", "number", "regexp", "keyword", "modifier", "operator",
+		"function", "method",
 	}) do
 		groups["@lsp.type." .. kind] = {}
 	end

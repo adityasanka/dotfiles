@@ -1,21 +1,20 @@
--- Lualine theme for the Paper colourscheme: a solid ink bar. The mode (a) and
--- the position (y) are blocks in the colour of the current mode.
+-- Lualine theme for the Paper colourscheme: one flat strip. The mode is bold
+-- text in its own colour and the rest is quiet.
 
 local c = require("paper").colors()
 
+local quiet = { fg = c.grey, bg = c.tint }
+
 local function mode(color)
-	local block = { fg = c.paper, bg = color, gui = "bold" }
 	return {
-		a = block,
-		b = { fg = c.paper, bg = c.ink },
-		c = { fg = c.pale, bg = c.ink },
-		x = { fg = c.pale, bg = c.ink },
-		y = block,
-		z = { fg = c.pale, bg = c.ink },
+		a = { fg = color, bg = c.tint, gui = "bold" },
+		b = quiet,
+		c = quiet,
+		x = quiet,
+		y = quiet,
+		z = quiet,
 	}
 end
-
-local quiet = { fg = c.pale, bg = c.ink }
 
 return {
 	normal = mode(c.blue),

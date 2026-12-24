@@ -6,52 +6,70 @@ return {
 	config = function()
 		local lazy_status = require("lazy.status")
 		local colors = require("paper").colors()
+		local file_path = require("core.file_path")
+
+		local function escape(text)
+			return (vim.fn.strtrans(text):gsub("%%", "%%%%"))
+		end
+
+		-- quiet directory, bold file name, and a mark if modified or read-only
+		local function file()
+			local buf = vim.api.nvim_get_current_buf()
+			local path = file_path.of(buf)
+			if path == "" then
+				return ""
+			end
+			-- a directory listing: its last part is the name
+			local slash = path:match("[^/]/$") and "/" or ""
+			path = slash == "" and path or path:sub(1, -2)
+
+			local budget = math.max(24, math.floor(vim.o.columns * 0.4))
+			local directory, name = file_path.shorten(path, budget)
+			-- cut the name only where it cannot fit next to the mode and position
+			name = file_path.truncate(name, math.max(8, vim.o.columns - 28))
+
+			local bo, mark = vim.bo[buf], ""
+			if bo.modified and (bo.buftype == "" or bo.buftype == "acwrite") then
+				mark = " %#StatusLineModified#[+]"
+			elseif bo.buftype == "" and bo.readonly then
+				mark = " %#StatusLineDirectory#[RO]"
+			elseif bo.buftype == "" and not bo.modifiable then
+				mark = " %#StatusLineDirectory#[-]"
+			end
+			return ("%%#StatusLineDirectory#%s%%#StatusLineFile#%s%s"):format(
+				escape(directory),
+				escape(name .. slash),
+				mark
+			)
+		end
 
 		require("lualine").setup({
 			options = {
-				-- Disable sections and component separators
+				-- one flat strip: no separators and no blocks
 				component_separators = "",
 				section_separators = "",
 				theme = "paper",
 				icons_enabled = true,
 			},
 			sections = {
-				lualine_a = {
-					-- two ink cells (the sign column's width), so the mode block
-					-- starts where the line numbers do
-					{
-						function()
-							return "  "
-						end,
-						padding = 0,
-						color = { fg = colors.ink, bg = colors.ink },
-					},
-					"mode",
-				},
-				lualine_b = {
-					-- same branch glyph as the starship prompt
-					{ "branch", icon = "" },
-				},
+				lualine_a = { "mode" },
+				lualine_b = {},
 				lualine_c = {
+					file,
 					{
 						"diagnostics",
 						sources = { "nvim_diagnostic" },
 						sections = { "error", "warn", "info", "hint" },
 						diagnostics_color = {
-							error = { fg = colors.paper, bg = colors.red, gui = "bold" },
-							warn = { fg = colors.paper, bg = colors.ochre, gui = "bold" },
-							info = { fg = colors.paper, bg = colors.blue, gui = "bold" },
-							hint = { fg = colors.paper, bg = colors.teal, gui = "bold" },
+							error = { fg = colors.red, bg = colors.tint, gui = "bold" },
+							warn = { fg = colors.ochre, bg = colors.tint, gui = "bold" },
+							info = { fg = colors.blue, bg = colors.tint, gui = "bold" },
+							hint = { fg = colors.teal, bg = colors.tint, gui = "bold" },
 						},
-						symbols = { error = "E ", warn = "W ", info = "I ", hint = "H " },
+						symbols = { error = "E", warn = "W", info = "I", hint = "H" },
 						colored = true,
 						update_in_insert = true,
 						always_visible = false,
-						-- each severity is a block: put the left padding inside the first one
-						padding = { left = 0, right = 1 },
-						fmt = function(status)
-							return (status:gsub("^%%#.-#", "%0 "))
-						end,
 					},
 				},
 				lualine_x = {
@@ -61,12 +79,20 @@ return {
 					},
 				},
 				lualine_y = {
-					{ "progress", icon = "", color = { fg = colors.paper, bg = colors.ink, gui = "none" } },
-					{ "location", icon = "" },
+					{
+						"branch",
+						-- same branch glyph as the starship prompt
+						icon = "",
+						-- in a narrow window the file name needs the room
+						cond = function()
+							return vim.o.columns >= 100
+						end,
+						fmt = function(name)
+							return file_path.truncate(name, math.max(10, math.floor(vim.o.columns * 0.2)))
+						end,
+					},
 				},
-				lualine_z = {
-					{ "filename", path = 1 },
-				},
+				lualine_z = { "%l:%c", "progress" },
 			},
 		})
 	end,

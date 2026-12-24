@@ -26,6 +26,9 @@ return {
 		telescope.setup({
 			defaults = {
 				path_display = { "smart" },
+				-- the prompt at the top, the best match right under it
+				layout_config = { prompt_position = "top" },
+				sorting_strategy = "ascending",
 				-- square corners: top, right, bottom, left, then the corners
 				borderchars = { "─", "│", "─", "│", "┌", "┐", "┘", "└" },
 			},

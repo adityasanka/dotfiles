@@ -26,6 +26,8 @@ local config = {
 	},
 	ui = {
 		border = "single",
+		-- no dark veil over the page behind it
+		backdrop = 100,
 	},
 	checker = {
 		enabled = true,

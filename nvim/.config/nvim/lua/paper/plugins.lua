@@ -19,17 +19,21 @@ local KINDS = {
 function M.get(c)
 	local ink = { fg = c.ink }
 	local grey = { fg = c.grey }
-	local normal = { fg = c.ink, bg = c.paper }
-	local title = { fg = c.ink, bg = c.paper, bold = true }
-	local selected = { bg = c.selection }
+	local panel = { fg = c.ink, bg = c.paper }
+	local float = { fg = c.ink, bg = c.float }
+	local border = { fg = c.pale, bg = c.float }
+	local title = { fg = c.ink, bg = c.float, bold = true }
+	-- the selected row of a menu, and a line that is only marked
+	local selected = { fg = c.ink, bg = c.selection, bold = true }
+	local marked = { bg = c.selection }
 	local match = { fg = c.blue, bold = true }
 
 	local groups = {
 		------------------------------------------
 		-- telescope (picker)
 		------------------------------------------
-		TelescopeNormal = normal,
-		TelescopeBorder = normal,
+		TelescopeNormal = float,
+		TelescopeBorder = border,
 		TelescopeTitle = title,
 		TelescopeSelection = selected,
 		TelescopeSelectionCaret = { fg = c.blue, bg = c.selection, bold = true },
@@ -38,7 +42,7 @@ function M.get(c)
 		TelescopeMatching = match,
 		TelescopePromptPrefix = match,
 		TelescopePromptCounter = grey,
-		TelescopePreviewLine = selected,
+		TelescopePreviewLine = marked,
 		TelescopePreviewMatch = { fg = c.ink, bg = c.search },
 		TelescopeResultsLineNr = grey,
 		TelescopeResultsComment = grey,
@@ -46,8 +50,8 @@ function M.get(c)
 		------------------------------------------
 		-- blink.cmp (completion)
 		------------------------------------------
-		BlinkCmpMenu = normal,
-		BlinkCmpMenuBorder = normal,
+		BlinkCmpMenu = float,
+		BlinkCmpMenuBorder = border,
 		BlinkCmpMenuSelection = selected,
 		BlinkCmpLabel = ink,
 		BlinkCmpLabelMatch = match,
@@ -57,12 +61,12 @@ function M.get(c)
 		BlinkCmpSource = grey,
 		BlinkCmpKind = ink,
 		BlinkCmpGhostText = { fg = c.ghost },
-		BlinkCmpDoc = normal,
-		BlinkCmpDocBorder = normal,
-		BlinkCmpDocSeparator = normal,
-		BlinkCmpDocCursorLine = selected,
-		BlinkCmpSignatureHelp = normal,
-		BlinkCmpSignatureHelpBorder = normal,
+		BlinkCmpDoc = float,
+		BlinkCmpDocBorder = border,
+		BlinkCmpDocSeparator = border,
+		BlinkCmpDocCursorLine = marked,
+		BlinkCmpSignatureHelp = float,
+		BlinkCmpSignatureHelpBorder = border,
 		BlinkCmpSignatureHelpActiveParameter = match,
 		BlinkCmpScrollBarThumb = { bg = c.pale },
 		BlinkCmpScrollBarGutter = { bg = c.cursorline },
@@ -70,10 +74,10 @@ function M.get(c)
 		------------------------------------------
 		-- Trouble (diagnostics list)
 		------------------------------------------
-		TroubleNormal = normal,
-		TroubleNormalNC = normal,
+		TroubleNormal = panel,
+		TroubleNormalNC = panel,
 		TroubleText = ink,
-		TroublePreview = selected,
+		TroublePreview = marked,
 		TroubleFilename = { fg = c.ink, bold = true },
 		TroubleBasename = { fg = c.ink, bold = true },
 		TroubleDirectory = grey,
@@ -150,8 +154,8 @@ function M.get(c)
 		-- which-key
 		------------------------------------------
 		WhichKey = match,
-		WhichKeyNormal = normal,
-		WhichKeyBorder = normal,
+		WhichKeyNormal = float,
+		WhichKeyBorder = border,
 		WhichKeyTitle = title,
 		WhichKeyGroup = { fg = c.purple },
 		WhichKeyDesc = ink,
@@ -180,9 +184,9 @@ function M.get(c)
 		-- aerial (symbols outline)
 		------------------------------------------
 		AerialNormal = ink,
-		AerialNormalFloat = ink,
-		AerialLine = selected,
-		AerialLineNC = selected,
+		AerialNormalFloat = float,
+		AerialLine = marked,
+		AerialLineNC = marked,
 		AerialGuide = grey,
 		AerialPrivate = grey,
 		AerialProtected = grey,
@@ -202,6 +206,8 @@ function M.get(c)
 		-- zen-mode, mason, lazy
 		------------------------------------------
 		ZenBg = { fg = c.paper, bg = c.paper },
+		LazyNormal = float,
+		MasonNormal = float,
 		LazyBackdrop = { bg = c.ink },
 		MasonBackdrop = { bg = c.ink },
 		MasonHeader = { fg = c.paper, bg = c.ink, bold = true },

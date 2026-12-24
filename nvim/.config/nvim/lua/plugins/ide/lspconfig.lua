@@ -12,6 +12,8 @@ return {
 		config = function()
 			require("mason").setup({
 				ui = {
+					-- no dark veil over the page behind it
+					backdrop = 100,
 					icons = {
 						package_installed = "✓",
 						package_pending = "➜",

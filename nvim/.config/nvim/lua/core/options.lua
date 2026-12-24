@@ -44,6 +44,8 @@ opt.wrap = true
 opt.breakindent = true
 -- avoid breaking words in the middle
 opt.linebreak = true
+-- mark where a line continues
+opt.showbreak = "↪ "
 
 ------------------------------------------
 -- search settings
@@ -135,6 +137,8 @@ opt.autochdir = true
 -- show me what I'm typing
 -- reduce errors by providing immediate feedback
 opt.showcmd = true
+-- the statusline shows the mode
+opt.showmode = false
 
 -- one status line for the whole screen, instead of one per split
 opt.laststatus = 3
