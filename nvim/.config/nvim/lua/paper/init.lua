@@ -28,8 +28,11 @@ function M.load()
 	vim.o.background = "light"
 	vim.g.colors_name = "paper"
 
-	for group, spec in pairs(require("paper.groups").get(M.colors())) do
-		vim.api.nvim_set_hl(0, group, spec)
+	local colors = M.colors()
+	for _, module in ipairs({ "paper.groups", "paper.plugins" }) do
+		for group, spec in pairs(require(module).get(colors)) do
+			vim.api.nvim_set_hl(0, group, spec)
+		end
 	end
 
 	for i, color in ipairs(palette.ansi) do

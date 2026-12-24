@@ -20,12 +20,12 @@ return {
 					"mode",
 				},
 				lualine_b = {
-					{ "branch", icon = "" },
+					{ "branch", icon = "" },
 				},
 				lualine_c = {
 					{
 						"diagnostics",
-						sources = { "nvim_lsp" },
+						sources = { "nvim_diagnostic" },
 						sections = { "error", "warn", "info", "hint" },
 						diagnostics_color = {
 							error = { fg = colors.paper, bg = colors.red, gui = "bold" },

@@ -139,6 +139,9 @@ opt.showcmd = true
 -- one status line for the whole screen, instead of one per split
 opt.laststatus = 3
 
+-- draw every floating window with a single line border
+opt.winborder = "single"
+
 -- hide the ~ after the last line, hatch the filler lines in a diff
 opt.fillchars = { eob = " ", diff = "╱" }
 

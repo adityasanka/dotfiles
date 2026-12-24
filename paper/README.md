@@ -18,7 +18,7 @@ Each command prints one line per failed expectation (what, expected, actual) and
 |---|---|---|
 | `paper/check_palette.py` | Ink on paper at least 7:1. ANSI 1 to 6, 9 to 14 and grey 8 at least 4.5:1 on paper. Accents told apart under simulated protanopia, deuteranopia and tritanopia. | here |
 | `paper/verify_ghostty.py` | Ghostty's own validation and its resolved config, with `XDG_CONFIG_HOME` pointed at the checkout so the config and theme come from here. Also that fonts, keybinds, window size and option-as-alt match `master`. | here |
-| `paper/verify_nvim.sh` | Palette copy, highlight groups, syntax as drawn on a Go and a TypeScript file (with and without LSP semantic tokens), statusline and startup messages, in a headless Neovim with an isolated config home. | here |
+| `paper/verify_nvim.sh` | Palette copy, highlight groups, syntax as drawn on a Go and a TypeScript file (with and without LSP semantic tokens), statusline, float borders, diagnostics, git signs, the groups of each plugin, stray colours outside the palette and startup messages, in a headless Neovim with an isolated config home. | here |
 | `paper/verify_prompt.py` | Every colour the starship prompt uses is at least 4.5:1 on paper, and htop is set to its Light Terminal scheme. | here |
 | `paper/verify_tmux.py` | Options, key bindings against `origin/master`, and the status line, borders, badges, modes, menu and popup as drawn by a throwaway tmux server. | here |
 
