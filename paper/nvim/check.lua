@@ -88,7 +88,8 @@ local function check_palette_module()
 	compare("", palette, module)
 end
 
---- Any other colour is a Neovim default that the colourscheme forgot.
+--- Any other colour is a default of Neovim or of a plugin that the colourscheme
+--- forgot.
 local function check_no_stray_colours()
 	local known = {}
 	for _, color in pairs(c) do
@@ -99,7 +100,8 @@ local function check_no_stray_colours()
 	end
 	for _, name in ipairs(vim.fn.getcompletion("", "highlight")) do
 		-- Neovim's own debugging groups
-		if not name:find("^RedrawDebug") and not name:find("^Nvim") then
+		-- and file icons, which have the colours of their logos
+		if not name:find("^RedrawDebug") and not name:find("^Nvim") and not name:find("^DevIcon") then
 			local hl = group(name)
 			for _, key in ipairs({ "fg", "bg", "sp" }) do
 				if hl[key] and not known[hl[key]] then
@@ -162,6 +164,237 @@ local function check_editor_groups()
 	do
 		expect_group(name, hl)
 	end
+end
+
+------------------------------------------
+-- floats, diagnostics, diff and git signs
+------------------------------------------
+local function check_interface_groups()
+	local expected = {
+		FloatTitle = { fg = c.ink, bg = c.paper, bold = true },
+		PmenuBorder = { fg = c.ink, bg = c.paper },
+		Added = { fg = c.green },
+		Changed = { fg = c.blue },
+		Removed = { fg = c.red },
+	}
+	for severity, color in pairs({ Error = c.red, Warn = c.ochre, Info = c.blue, Hint = c.teal }) do
+		for _, part in ipairs({ "", "Sign", "Floating", "VirtualText", "VirtualLines" }) do
+			expected["Diagnostic" .. part .. severity] = { fg = color }
+		end
+		expected["DiagnosticUnderline" .. severity] = { sp = color, undercurl = true }
+	end
+	for name, hl in vim.spairs(expected) do
+		expect_group(name, hl)
+	end
+end
+
+-- One table per plugin. The run without plugins proves that the colourscheme
+-- defines these; the run with every plugin loaded, that nothing replaces them.
+local function plugin_groups()
+	local float = { fg = c.ink, bg = c.paper }
+	local title = { fg = c.ink, bg = c.paper, bold = true }
+	local match = { fg = c.blue, bold = true }
+	local selected = { bg = c.selection }
+	local groups = {
+		telescope = {
+			TelescopeNormal = float,
+			TelescopeBorder = float,
+			TelescopeTitle = title,
+			TelescopeSelection = selected,
+			TelescopeSelectionCaret = { fg = c.blue, bg = c.selection, bold = true },
+			TelescopeMatching = match,
+			TelescopePromptPrefix = match,
+			TelescopePromptCounter = { fg = c.grey },
+			TelescopePreviewLine = selected,
+		},
+		["blink.cmp"] = {
+			BlinkCmpMenu = float,
+			BlinkCmpMenuBorder = float,
+			BlinkCmpMenuSelection = selected,
+			BlinkCmpLabel = { fg = c.ink },
+			BlinkCmpLabelMatch = match,
+			BlinkCmpDoc = float,
+			BlinkCmpDocBorder = float,
+			BlinkCmpSignatureHelpBorder = float,
+			BlinkCmpGhostText = { fg = c.ghost },
+			BlinkCmpKindFunction = { fg = c.blue },
+			BlinkCmpKindStruct = { fg = c.teal },
+			BlinkCmpKindConstant = { fg = c.ochre },
+			BlinkCmpKindKeyword = { fg = c.purple },
+			BlinkCmpKindVariable = { fg = c.ink },
+		},
+		trouble = {
+			TroubleNormal = float,
+			TroubleText = { fg = c.ink },
+			TroubleFilename = { fg = c.ink, bold = true },
+			TroubleCount = { fg = c.grey },
+			TroubleSource = { fg = c.grey },
+			TroubleCode = { fg = c.grey },
+			TroublePos = { fg = c.grey },
+			TroubleIndent = { fg = c.grey },
+			TroubleIconFunction = { fg = c.blue },
+		},
+		oil = {
+			OilDir = { fg = c.blue, bold = true },
+			OilDirIcon = { fg = c.blue },
+			OilFile = { fg = c.ink },
+			OilHidden = { fg = c.grey },
+			OilDirHidden = { fg = c.grey },
+			OilFileHidden = { fg = c.grey },
+			OilCreate = { fg = c.green },
+			OilDelete = { fg = c.red },
+			OilMove = { fg = c.ochre },
+			OilCopy = { fg = c.teal },
+			OilChange = { fg = c.blue },
+		},
+		diffview = {
+			DiffviewDiffAdd = { bg = c.diff_add },
+			DiffviewDiffChange = { bg = c.diff_change },
+			DiffviewDiffText = { bg = c.diff_text },
+			DiffviewDiffAddAsDelete = { bg = c.diff_delete },
+			DiffviewDiffDelete = { fg = c.pale },
+			DiffviewDiffDeleteDim = { fg = c.pale },
+			DiffviewFilePanelTitle = { fg = c.ink, bold = true },
+			DiffviewFilePanelRootPath = { fg = c.grey },
+			DiffviewFilePanelCounter = { fg = c.grey },
+			DiffviewFilePanelFileName = { fg = c.ink },
+			DiffviewFilePanelSelected = { fg = c.ink, bold = true },
+			DiffviewFilePanelPath = { fg = c.grey },
+			DiffviewFilePanelInsertions = { fg = c.green },
+			DiffviewFilePanelDeletions = { fg = c.red },
+			DiffviewStatusAdded = { fg = c.green },
+			DiffviewStatusModified = { fg = c.blue },
+			DiffviewStatusDeleted = { fg = c.red },
+		},
+		["which-key"] = {
+			WhichKey = match,
+			WhichKeyNormal = float,
+			WhichKeyBorder = float,
+			WhichKeyTitle = title,
+			WhichKeyGroup = { fg = c.purple },
+			WhichKeyDesc = { fg = c.ink },
+			WhichKeySeparator = { fg = c.grey },
+		},
+		["todo-comments"] = {},
+		alpha = {
+			AlphaHeader = { fg = c.ink },
+			AlphaButtons = { fg = c.ink },
+			AlphaShortcut = match,
+			AlphaFooter = { fg = c.grey },
+		},
+		aerial = {
+			AerialNormal = { fg = c.ink },
+			AerialLine = selected,
+			AerialGuide = { fg = c.grey },
+			AerialFunctionIcon = { fg = c.blue },
+			AerialMethodIcon = { fg = c.blue },
+			AerialStructIcon = { fg = c.teal },
+			AerialConstantIcon = { fg = c.ochre },
+		},
+		gitsigns = {
+			GitSignsCurrentLineBlame = { fg = c.ghost },
+			GitSignsAddPreview = { bg = c.diff_add },
+			GitSignsDeletePreview = { bg = c.diff_delete },
+			GitSignsChangeInline = { bg = c.diff_text },
+		},
+		["zen-mode"] = { ZenBg = { fg = c.paper, bg = c.paper } },
+		mason = {
+			MasonHeader = { fg = c.paper, bg = c.ink, bold = true },
+			MasonHighlight = { fg = c.blue },
+			MasonMuted = { fg = c.grey },
+		},
+	}
+	for sign, color in pairs({
+		Add = c.green,
+		Untracked = c.green,
+		Change = c.blue,
+		Changedelete = c.blue,
+		Delete = c.red,
+		Topdelete = c.red,
+	}) do
+		groups.gitsigns["GitSigns" .. sign] = { fg = color }
+		groups.gitsigns["GitSignsStaged" .. sign] = { fg = c.ghost }
+	end
+	for keyword, color in pairs({
+		FIX = c.red,
+		TODO = c.blue,
+		HACK = c.ochre,
+		WARN = c.ochre,
+		PERF = c.purple,
+		TEST = c.purple,
+		NOTE = c.teal,
+	}) do
+		groups["todo-comments"]["TodoBg" .. keyword] = { fg = color, bold = true, reverse = true }
+		groups["todo-comments"]["TodoFg" .. keyword] = { fg = color }
+		groups["todo-comments"]["TodoSign" .. keyword] = { fg = color }
+	end
+	return groups
+end
+
+local function check_plugin_groups()
+	for plugin, groups in vim.spairs(plugin_groups()) do
+		for name, hl in vim.spairs(groups) do
+			expect(plugin .. " " .. name, style(hl), style(group(name)))
+		end
+	end
+end
+
+local function load_every_plugin()
+	require("lazy").load({ plugins = vim.tbl_keys(require("lazy.core.config").plugins) })
+	-- sets itself up on first use
+	require("aerial").sync_load()
+	-- defines its groups only when its window opens
+	require("mason.ui.colors")
+	vim.wait(300)
+end
+
+local SINGLE = { "┌", "─", "┐", "│", "┘", "─", "└", "│" }
+
+--- The characters of a window's border, without their highlight groups.
+local function border_of(win)
+	return vim.tbl_map(function(part)
+		return type(part) == "table" and part[1] or part
+	end, vim.api.nvim_win_get_config(win).border or {})
+end
+
+local function check_borders()
+	expect("winborder", "single", vim.o.winborder)
+	expect("blink.cmp menu border", "single", require("blink.cmp.config").completion.menu.border)
+	expect("blink.cmp docs border", "single", require("blink.cmp.config").completion.documentation.window.border)
+	expect("aerial float border", "single", require("aerial.config").float.border)
+	expect("lazy border", "single", require("lazy.core.config").options.ui.border)
+	expect("which-key border", { "─", "─", "─", " ", "", "", "", " " }, require("which-key.config").win.border)
+
+	-- a real hover and a real diagnostic float
+	local _, hover = vim.lsp.util.open_floating_preview({ "hover" }, "markdown", {})
+	expect("hover border", SINGLE, border_of(hover))
+	vim.api.nvim_win_close(hover, true)
+	local namespace = vim.api.nvim_create_namespace("paper_diagnostics")
+	vim.api.nvim_win_set_cursor(0, { 1, 0 })
+	vim.diagnostic.set(namespace, 0, {
+		{ lnum = 0, col = 0, end_col = 2, message = "a problem", severity = vim.diagnostic.severity.WARN },
+	})
+	local _, float = vim.diagnostic.open_float()
+	expect("diagnostic float border", SINGLE, float and border_of(float) or "no float")
+	if float then
+		vim.api.nvim_win_close(float, true)
+	end
+	vim.diagnostic.reset(namespace, 0)
+
+	-- telescope draws its border as text in a window of its own
+	require("telescope.builtin").find_files({ cwd = vim.fn.getcwd() })
+	vim.wait(500)
+	vim.cmd("redraw!")
+	local corners = {}
+	for _, win in ipairs(vim.api.nvim_list_wins()) do
+		local first = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, 1, false)[1] or ""
+		local corner = vim.fn.strcharpart(first, 0, 1)
+		if corner:find("^[┌╭╔]") then
+			corners[#corners + 1] = corner
+		end
+	end
+	expect("telescope corners", { "┌", "┌", "┌" }, corners)
+	require("telescope.actions").close(vim.api.nvim_get_current_buf())
 end
 
 local ROLES = {
@@ -437,6 +670,12 @@ local function check_statusline()
 
 	-- as drawn, with a split open: one bar, the full width, ink between blocks
 	vim.cmd("vsplit")
+	local namespace = vim.api.nvim_create_namespace("paper_diagnostics")
+	vim.diagnostic.set(
+		namespace,
+		0,
+		{ { lnum = 0, col = 0, message = "a problem", severity = vim.diagnostic.severity.ERROR } }
+	)
 	require("lualine").refresh({ force = true })
 	vim.cmd("redraw!")
 	local row = vim.o.lines - vim.o.cmdheight - 1
@@ -447,7 +686,9 @@ local function check_statusline()
 		backgrounds[hex((cell[2] or {}).background) or "default"] = true
 	end
 	expect("statusline mode text", "NORMAL", table.concat(text):match("^ (%u+) "))
-	expect("statusline backgrounds", { [c.ink] = true, [c.blue] = true }, backgrounds)
+	expect("statusline diagnostics text", "E 1", table.concat(text):match("E %d+"))
+	expect("statusline backgrounds", { [c.ink] = true, [c.blue] = true, [c.red] = true }, backgrounds)
+	vim.diagnostic.reset(namespace, 0)
 	vim.cmd("only")
 end
 
@@ -499,6 +740,7 @@ local function run()
 		expect("fillchars", { eob = " ", diff = "╱" }, vim.opt.fillchars:get())
 		expect("catppuccin loaded", false, package.loaded["catppuccin"] ~= nil)
 	else
+		check_plugin_groups()
 		check_palette_module()
 		check_no_stray_colours()
 		check_statusline_theme()
@@ -507,8 +749,12 @@ local function run()
 	if shared then
 		-- after the samples, so that groups set by plugins as they load count
 		check_samples()
+		if full then
+			load_every_plugin()
+		end
 		check_editor_groups()
 		check_syntax_groups()
+		check_interface_groups()
 		check_terminal_colours()
 		local a, b = luminance(c.selection), luminance(c.grey)
 		say(
@@ -521,6 +767,9 @@ local function run()
 	end
 	if full then
 		check_statusline()
+		check_plugin_groups()
+		check_borders()
+		check_no_stray_colours()
 		vim.wait(200)
 		check_messages("opening files")
 	end

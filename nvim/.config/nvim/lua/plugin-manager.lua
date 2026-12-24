@@ -24,6 +24,9 @@ local config = {
 	install = {
 		colorscheme = { "paper" },
 	},
+	ui = {
+		border = "single",
+	},
 	checker = {
 		enabled = true,
 		notify = false,

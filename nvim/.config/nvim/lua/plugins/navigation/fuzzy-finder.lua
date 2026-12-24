@@ -26,6 +26,8 @@ return {
 		telescope.setup({
 			defaults = {
 				path_display = { "smart" },
+				-- square corners: top, right, bottom, left, then the corners
+				borderchars = { "─", "│", "─", "│", "┌", "┐", "┘", "└" },
 			},
 			pickers = {
 				find_files = {
