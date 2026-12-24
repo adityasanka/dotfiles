@@ -18,7 +18,7 @@ Each command prints one line per failed expectation (what, expected, actual) and
 | `paper/check_palette.py` | Ink on paper at least 7:1. ANSI 1 to 6, 9 to 14 and grey 8 at least 4.5:1 on paper. Accents told apart under simulated protanopia, deuteranopia and tritanopia. | here |
 | `paper/verify_ghostty.*` | Ghostty's resolved config, loaded from the checkout with default files disabled. | to come |
 | `paper/verify_nvim.*` | Highlight groups in a headless Neovim with an isolated config home. | to come |
-| `paper/verify_tmux.*` | Options and the rendered status line of a throwaway tmux server. | to come |
+| `paper/verify_tmux.py` | Options, key bindings against `origin/master`, and the status line, borders, badges, modes, menu and popup as drawn by a throwaway tmux server. | here |
 
 Run everything with `paper/verify.sh`, or name the ones you want: `paper/verify.sh palette ghostty`. A new verify command is picked up when it is named `verify_<tool>.<ext>` and is executable.
 
