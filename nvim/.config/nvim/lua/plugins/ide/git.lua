@@ -67,5 +67,14 @@ return {
 				desc = "Toggle Diffview",
 			},
 		},
+		config = function()
+			require("diffview").setup({
+				-- show deleted lines in red, and filler lines without a tint
+				enhanced_diff_hl = true,
+			})
+			-- setup copies this one from DiffDelete, whose grey text would hide
+			-- the syntax colors of the deleted code
+			vim.api.nvim_set_hl(0, "DiffviewDiffAddAsDelete", { bg = require("paper").colors().diff_delete })
+		end,
 	},
 }

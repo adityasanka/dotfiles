@@ -14,7 +14,7 @@ This file provides guidance to Claude Code when working with this Neovim configu
     │   ├── init.lua            # Loads options and keymaps
     │   ├── keymaps.lua         # Global keybindings (leader = Space)
     │   └── options.lua         # Editor settings (4-space indent, relative lines, system clipboard)
-    ├── paper/                  # Colourscheme: palette.lua (all hex values), groups.lua
+    ├── paper/                  # Colourscheme: palette.lua (all hex values), groups.lua, plugins.lua
     ├── lualine/themes/paper.lua # Statusline theme
     └── plugins/
         ├── plenary.lua         # Shared dependency
