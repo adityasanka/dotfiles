@@ -685,7 +685,8 @@ local function check_statusline()
 		text[#text + 1] = cell[1]
 		backgrounds[hex((cell[2] or {}).background) or "default"] = true
 	end
-	expect("statusline mode text", "NORMAL", table.concat(text):match("^ (%u+) "))
+	-- two cells of padding: the mode starts under the number column
+	expect("statusline mode text", "NORMAL", table.concat(text):match("^  (%u+) "))
 	expect("statusline diagnostics text", "E 1", table.concat(text):match("E %d+"))
 	expect("statusline backgrounds", { [c.ink] = true, [c.blue] = true, [c.red] = true }, backgrounds)
 	vim.diagnostic.reset(namespace, 0)
