@@ -16,5 +16,7 @@ return {
 			resize_to_content = true,
 		},
 		show_guides = true,
+		float = { border = "single" },
+		nav = { border = "single" },
 	},
 }
