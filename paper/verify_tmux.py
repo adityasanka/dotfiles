@@ -23,7 +23,6 @@ CONF_REL = "tmux/.config/tmux/tmux.conf"
 CONF = os.path.join(ROOT, CONF_REL)
 BASE_REF = "origin/master"
 WIDTH, HEIGHT = 160, 40
-GLYPH = "\uebc8"
 
 # Options that are styling and may differ from master. Everything else must not.
 STYLING = re.compile(r"""^(
@@ -113,18 +112,24 @@ class Cell:
         self.ch, self.fg, self.bg, self.bold = ch, fg, bg, bold
 
 
-def cells(line):
-    """Parse one line of `capture-pane -e` into cells."""
-    out, fg, bg, bold, i = [], None, None, False, 0
-    while i < len(line):
-        m = re.match(r"\x1b\[([\d;:]*)m", line[i:])
+def cells(raw):
+    """Parse the output of `capture-pane -e` into rows of cells.
+
+    Colours carry over from one line to the next, as they do in the output.
+    """
+    rows, fg, bg, bold, i = [[]], None, None, False, 0
+    while i < len(raw):
+        m = re.match(r"\x1b\[([\d;:]*)m", raw[i:])
         if not m:
             skip = re.match(r"\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b[()].|[\x0e\x0f]",
-                            line[i:])
+                            raw[i:])
             if skip:
                 i += skip.end()
                 continue
-            out.append(Cell(line[i], fg, bg, bold))
+            if raw[i] == "\n":
+                rows.append([])
+            else:
+                rows[-1].append(Cell(raw[i], fg, bg, bold))
             i += 1
             continue
         i += m.end()
@@ -154,7 +159,7 @@ def cells(line):
                 fg = f"ansi{c - 30 if c < 90 else c - 82}"
             elif 40 <= c <= 47 or 100 <= c <= 107:
                 bg = f"ansi{c - 40 if c < 100 else c - 92}"
-    return out
+    return rows
 
 
 def text(row):
@@ -245,7 +250,8 @@ def check_colours(paper, palette):
     names.update(paper=palette["background"], ink=palette["foreground"],
                  selection=palette["selection"],
                  cursorline=palette["cursorline"],
-                 search=palette["surfaces"]["search"])
+                 **{n: palette["surfaces"][n]
+                    for n in ("search", "pale", "tint", "float")})
     for name, value in names.items():
         expect(f"@paper_{name}", value, paper.fmt(f"#{{@paper_{name}}}"))
 
@@ -282,28 +288,30 @@ def check_options(paper, c):
         "light-theme-cyan": c["teal"],
         "status": "on",
         "status-position": "top",
-        "status-justify": "absolute-centre",
-        "status-style": on(c["ink"], c["paper"]),
-        "window-status-style": on(c["grey"], c["paper"]),
-        "window-status-current-style": on(c["blue"], c["paper"], ",bold"),
-        "pane-border-lines": "double",
+        "status-justify": "left",
+        "status-style": on(c["ink"], c["tint"]),
+        "status-left": "",
+        "window-status-style": on(c["grey"], c["tint"]),
+        "window-status-current-style": on(c["blue"], c["tint"], ",bold"),
+        "pane-border-lines": "single",
         "pane-border-status": "off",
-        "pane-border-style": f"fg={c['ink']}",
+        "pane-border-style": f"fg={c['pale']}",
         "pane-active-border-style": f"fg={c['blue']}",
         "window-style": "default",
         "window-active-style": "default",
         "display-panes-colour": c["grey"],
         "display-panes-active-colour": c["blue"],
-        "display-panes-border-style": on(c["ink"], c["paper"]),
+        "display-panes-border-style": on(c["pale"], c["paper"]),
         "clock-mode-colour": c["blue"],
-        "mode-style": "noattr," + on(c["paper"], c["blue"]),
-        "copy-mode-selection-style": "noattr," + on(c["paper"], c["blue"]),
-        "copy-mode-position-style": on(c["paper"], c["blue"]),
+        "mode-style": "noattr," + on(c["ink"], c["selection"]),
+        "copy-mode-selection-style":
+            "noattr," + on(c["ink"], c["selection"]),
+        "copy-mode-position-style": on(c["grey"], c["tint"]),
         "copy-mode-match-style": on(c["ink"], c["search"]),
         "copy-mode-current-match-style": on(c["paper"], c["ochre"]),
         "copy-mode-mark-style": on(c["ink"], c["pale"]),
-        "tree-mode-selection-style": on(c["paper"], c["ink"], ",bold"),
-        "tree-mode-border-style": f"fg={c['ink']}",
+        "tree-mode-selection-style": on(c["ink"], c["selection"], ",bold"),
+        "tree-mode-border-style": f"fg={c['pale']}",
         "switch-mode-match-style": on(c["ink"], c["search"]),
         "message-style": on(c["ink"], c["search"], f",fill={c['search']}"),
         "message-command-style":
@@ -311,12 +319,12 @@ def check_options(paper, c):
         "prompt-cursor-colour": c["blue"],
         "prompt-command-cursor-colour": c["blue"],
         "menu-border-lines": "single",
-        "menu-border-style": on(c["ink"], c["paper"]),
-        "menu-style": on(c["ink"], c["paper"]),
-        "menu-selected-style": on(c["paper"], c["ink"], ",bold"),
-        "popup-border-lines": "double",
-        "popup-border-style": on(c["ink"], c["paper"]),
-        "popup-style": on(c["ink"], c["paper"]),
+        "menu-border-style": on(c["pale"], c["float"]),
+        "menu-style": on(c["ink"], c["float"]),
+        "menu-selected-style": on(c["ink"], c["selection"], ",bold"),
+        "popup-border-lines": "single",
+        "popup-border-style": on(c["pale"], c["float"]),
+        "popup-style": on(c["ink"], c["float"]),
     }
     for name, value in table.items():
         # E: expands the @paper_ references the option is written with.
@@ -336,7 +344,7 @@ def check_rendered(paper, c):
 
     def capture():
         raw = screen.out("capture-pane", "-e", "-p", "-N", "-t", "screen:")
-        return [cells(line) for line in raw.split("\n")]
+        return cells(raw)
 
     def bar():
         return capture()[0]
@@ -356,68 +364,61 @@ def check_rendered(paper, c):
     if not expect("status line width", WIDTH, len(row)):
         return
 
-    # Session name on the left: blue on the paper bar.
-    chip = f" {GLYPH}  wiki "
-    expect("status line start", chip, line[:len(chip)])
-    normal = style(c["blue"], c["paper"], True)
-    expect("session chip look", normal, look(row[:len(chip)]))
-    expect("bar background after the session chip", {c["paper"]},
-           {x.bg for x in row[len(chip):len(chip) + 40]})
+    # The whole bar: windows on the left, session name and time on the right,
+    # nothing between them, all of it text on one tint.
+    def ending(t):
+        return time.strftime(" wiki   %H:%M ", t)
+    windows = " 1 shell   2 nvim   3 claude "
+    tail = ending(after) if line.endswith(ending(after)) else ending(before)
+    name_at, time_at = WIDTH - len(tail), WIDTH - len(" 00:00 ")
 
-    # Window list in the centre: name and number, current one bold blue.
-    windows = " 1: shell   2: nvim   3: claude "
-    at = line.find(windows)
-    if at < 0:
-        failures.append(f"window list: expected {windows!r}, "
-                        f"actual {line.strip()!r}")
-    else:
-        middle = at + len(windows) / 2
-        if abs(middle - WIDTH / 2) > 2:
-            failures.append(f"window list midpoint: expected {WIDTH / 2} "
-                            f"within 2, actual {middle}")
-        current, other = style(c["blue"], c["paper"], True), \
-            style(c["grey"], c["paper"])
-        expect_run("current window", row, " 1: shell ", current)
-        expect_run("window 2", row, " 2: nvim ", other)
-        expect_run("window 3", row, " 3: claude ", other)
+    def one_tint(what, r):
+        expect(f"bar backgrounds {what}", {c["tint"]}, {x.bg for x in r})
+    expect("status line", windows.ljust(name_at) + tail, line)
+    one_tint("at rest", row)
 
-    # Time and date on the right.
-    def clock(t):
-        return time.strftime(" %I:%M %p, ", t), time.strftime("%d-%m-%Y ", t)
-    now = clock(after) if line.endswith("".join(clock(after))) \
-        else clock(before)
-    tail = len("".join(now))
-    if expect("status line end", "".join(now), line[-tail:]):
-        expect("time look", style(c["ink"], c["paper"], True),
-               look(row[-tail:-len(now[1])]))
-        expect("date look", style(c["grey"], c["paper"]),
-               look(row[-len(now[1]):]))
+    current, other = style(c["blue"], c["tint"], True), \
+        style(c["grey"], c["tint"])
+    expect_run("current window", row, " 1 shell ", current)
+    expect_run("window 2", row, " 2 nvim ", other)
+    expect_run("window 3", row, " 3 claude ", other)
 
-    # The current-window chip follows the selected window.
+    # A blank next to a run can carry the neighbour's text colour, which is
+    # never visible, so looks that would hit that are read off the letters.
+    def name_look(r):
+        return look(r[name_at + 1:name_at + 1 + len("wiki")])
+    normal = style(c["ink"], c["tint"])
+    expect("session name look", normal, name_look(row))
+    expect("time look", style(c["grey"], c["tint"]), look(row[time_at:]))
+
+    # Bold blue follows the selected window.
     paper.out("select-window", "-t", "wiki:2")
-    moved = style(c["blue"], c["paper"], True)
 
     def second(r):
-        i = text(r).find(" 2: nvim ")
-        return look(r[i:i + 9])
-    expect("window 2 look once selected", moved,
-           second(wait(bar, lambda r: second(r) == moved)))
+        i = text(r).find(" 2 nvim ")
+        return look(r[i:i + 8])
+    r = wait(bar, lambda r: second(r) == current)
+    expect("window 2 look once selected", current, second(r))
+    expect_run("window 1 once left", r, "1 shell", other)
+    one_tint("with window 2 selected", r)
     paper.out("select-window", "-t", "wiki:1")
 
-    # Prefix held: the name becomes a blue chip, then goes back.
-    def chip_look(r):
-        return look(r[:len(chip)])
-    expect("client_prefix conditional in status-left", True,
-           "#{?client_prefix," in paper.out("show-options", "-gv", "status-left"))
-    inverted = style(c["paper"], c["blue"], True)
+    # Prefix held: the name turns bold ochre in place, then goes back.
+    expect("client_prefix conditional in status-right", True,
+           "#{?client_prefix," in
+           paper.out("show-options", "-gv", "status-right"))
+    held = style(c["ochre"], c["tint"], True)
     keys("C-a")
-    expect("session chip look while the prefix is held", inverted,
-           chip_look(wait(bar, lambda r: chip_look(r) == inverted)))
+    r = wait(bar, lambda r: name_look(r) == held)
+    expect("session name look while the prefix is held", held, name_look(r))
+    expect("session name while the prefix is held", " wiki ",
+           text(r)[name_at:name_at + len(" wiki ")])
+    one_tint("while the prefix is held", r)
     keys("Escape")
-    expect("session chip look after the prefix", normal,
-           chip_look(wait(bar, lambda r: chip_look(r) == normal)))
+    expect("session name look after the prefix", normal,
+           name_look(wait(bar, lambda r: name_look(r) == normal)))
 
-    # Pane borders: double lines, blue next to the active pane, ink elsewhere.
+    # Pane borders: single lines, blue next to the active pane, pale elsewhere.
     # Three panes: 1 on the left, 2 above 3 on the right; 3 is active.
     paper.out("split-window", "-h", "-t", "wiki:1", "cat")
     paper.out("split-window", "-v", "-t", "wiki:1.2", "cat")
@@ -427,11 +428,11 @@ def check_rendered(paper, c):
     def borders():
         rows = capture()
         return rows[y - 5][x], rows[y][x + 10], rows[y + 5][x]
-    drawn = wait(borders, lambda b: b[1].ch == "═" and b[1].fg == c["blue"])
+    drawn = wait(borders, lambda b: b[1].ch == "─" and b[1].fg == c["blue"])
     for what, cell, char, colour in (
-            ("border away from the active pane", drawn[0], "║", c["ink"]),
-            ("border above the active pane", drawn[1], "═", c["blue"]),
-            ("border left of the active pane", drawn[2], "║", c["blue"])):
+            ("border away from the active pane", drawn[0], "│", c["pale"]),
+            ("border above the active pane", drawn[1], "─", c["blue"]),
+            ("border left of the active pane", drawn[2], "│", c["blue"])):
         expect(what, f"{char} {colour} on None", f"{cell.ch} {look([cell])}")
 
     # Badges: each alone, and gone afterwards.
@@ -447,8 +448,10 @@ def check_rendered(paper, c):
         expect(f"badges while {name}", [name],
                [b for b in badges if b in text(r)])
         expect_run(f"{name} badge", r, f" {name} ",
-                   style(colour, c["paper"], True))
-        expect(f"{name} badge column", len(chip) + 2, text(r).find(name))
+                   style(colour, c["tint"], True))
+        expect(f"{name} badge column", name_at - len(f"{name}  "),
+               text(r).find(name))
+        one_tint(f"while {name}", r)
         paper.out(*leave)
         r = bar_until(lambda t: name not in t)
         expect(f"badges after {name}", [], [b for b in badges if b in text(r)])
@@ -461,16 +464,36 @@ def check_rendered(paper, c):
                ("set-option", "-w", "-t", "wiki:1", "-u", "synchronize-panes"))
     paper.out("kill-pane", "-a", "-t", "wiki:1.1")
 
-    # With all three on, the window list must stay whole and in the centre.
+    # All three on: in order, before the session name, window list untouched.
     paper.out("split-window", "-h", "-t", "wiki:1", "cat")
     paper.out("set-option", "-w", "-t", "wiki:1", "synchronize-panes", "on")
     paper.out("resize-pane", "-Z", "-t", "wiki:1.2")
     paper.out("copy-mode", "-t", "wiki:1.2")
     r = bar_until(lambda t: all(b in t for b in badges))
-    expect("window list column with every badge on", at, text(r).find(windows))
+    every = " COPY   ZOOM   SYNC  "
+    expect("status line with every badge on",
+           windows.ljust(name_at - len(every)) + every + " wiki ",
+           text(r)[:time_at - 1])
+    for name, colour in zip(badges, (c["ochre"], c["purple"], c["red"])):
+        expect_run(f"{name} among every badge", r, f" {name} ",
+                   style(colour, c["tint"], True))
+    one_tint("with every badge on", r)
     paper.out("send-keys", "-t", "wiki:1.2", "-X", "cancel")
     paper.out("set-option", "-w", "-t", "wiki:1", "-u", "synchronize-panes")
     paper.out("kill-pane", "-t", "wiki:1.2")
+
+    # A window list that nearly reaches the session name is drawn whole.
+    many = windows
+    for number in range(4, 14):
+        paper.out("new-window", "-d", "-t", f"wiki:{number}", "-n", "window",
+                  "cat")
+        many += f"  {number} window "
+    expect("long window list fits the test screen", True,
+           name_at - 12 < len(many) <= name_at)
+    r = bar_until(lambda t: "13 window" in t)
+    expect("long window list", many.ljust(name_at), text(r)[:name_at])
+    for number in range(13, 3, -1):  # highest first: windows are renumbered
+        paper.out("kill-window", "-t", f"wiki:{number}")
 
     # Copy mode: selection, position counter, matches.
     paper.out("respawn-pane", "-k", "-t", "wiki:1.1",
@@ -480,12 +503,12 @@ def check_rendered(paper, c):
     for command in (("history-top",), ("start-of-line",), ("begin-selection",),
                     ("end-of-line",)):
         paper.out("send-keys", "-t", "wiki:1.1", "-X", *command)
-    chosen = style(c["paper"], c["blue"])
+    chosen = style(c["ink"], c["selection"])
     expect_run("copy-mode selection",
                wait(lambda: capture()[1],
                     lambda r: look(r[:10]) == chosen), "alpha beta", chosen)
     expect_run("copy-mode position", capture()[1], "[0/0]",
-               style(c["paper"], c["blue"]))
+               style(c["grey"], c["tint"]))
     paper.out("send-keys", "-t", "wiki:1.1", "-X", "clear-selection")
     paper.out("send-keys", "-t", "wiki:1.1", "-X", "search-backward", "beta")
     found = {style(c["ink"], c["search"]), style(c["paper"], c["ochre"])}
@@ -496,6 +519,24 @@ def check_rendered(paper, c):
     expect("copy-mode match looks", sorted(found),
            sorted(wait(matches, lambda m: m == found)))
     paper.out("send-keys", "-t", "wiki:1.1", "-X", "cancel")
+
+    # Tree mode: selected row in the selection tint, pale lines round the
+    # preview.
+    paper.out("choose-tree", "-s", "-t", "wiki:1.1")
+    picked = style(c["ink"], c["selection"], True)
+
+    def tree():
+        rows = capture()[1:]
+        row = next((r for r in rows if "wiki: 3 windows" in text(r)), [])
+        lines = [x for r in rows for x in r if x.ch in "┌┐└┘─│"]
+        return row, look(lines)
+    row, lines = wait(tree, lambda t: look(t[0]) == picked)
+    expect_run("tree mode selected row", row, "wiki: 3 windows", picked)
+    expect("tree mode border look", f"{c['pale']} on None", lines)
+    paper.out("send-keys", "-t", "wiki:1.1", "q")
+    expect("mode of the pane after the tree", "",
+           wait(lambda: paper.fmt("#{pane_mode}", "wiki:1.1"),
+                lambda m: not m))
 
     # Messages and the command prompt fill the whole bar.
     client = paper.out("list-clients", "-F", "#{client_name}")
@@ -519,7 +560,8 @@ def check_rendered(paper, c):
                 if cell.ch == char:
                     return f"{char} {look([cell])}"
         return f"no {char}"
-    edge = style(c["ink"], c["paper"])
+    edge = style(c["pale"], c["float"])
+    body = style(c["ink"], c["float"])
 
     def overlay(what, char, args, close):
         # These commands block until the overlay closes.
@@ -539,13 +581,15 @@ def check_rendered(paper, c):
                                  "-C", "0", "-x", "C", "-y", "C",
                                  "first item", "a", "", "second item", "b", ""),
                    lambda: keys("q"))
-    for item, wanted in (("first item", style(c["paper"], c["ink"], True)),
-                         ("second item", edge)):
+    for item, wanted in (("first item", style(c["ink"], c["selection"], True)),
+                         ("second item", body)):
         r = next((r for r in rows if item in text(r)), [])
         expect_run(f"menu {item}", r, item, wanted)
-    rows = overlay("popup", "╔", ("display-popup", "-c", client, "-t", "wiki:",
+    rows = overlay("popup", "┌", ("display-popup", "-c", client, "-t", "wiki:",
                                   "-E", "echo popup text; exec cat"),
                    lambda: paper.out("display-popup", "-c", client, "-C"))
+    r = next((r for r in rows if "popup text" in text(r)), [])
+    expect_run("popup text", r, "popup text", body)
 
 
 def main():
