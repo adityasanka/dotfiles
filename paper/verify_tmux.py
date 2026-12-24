@@ -283,9 +283,9 @@ def check_options(paper, c):
         "status": "on",
         "status-position": "top",
         "status-justify": "absolute-centre",
-        "status-style": on(c["paper"], c["ink"]),
-        "window-status-style": on(c["pale"], c["ink"]),
-        "window-status-current-style": on(c["ink"], c["paper"], ",bold"),
+        "status-style": on(c["ink"], c["paper"]),
+        "window-status-style": on(c["grey"], c["paper"]),
+        "window-status-current-style": on(c["blue"], c["paper"], ",bold"),
         "pane-border-lines": "double",
         "pane-border-status": "off",
         "pane-border-style": f"fg={c['ink']}",
@@ -305,9 +305,9 @@ def check_options(paper, c):
         "tree-mode-selection-style": on(c["paper"], c["ink"], ",bold"),
         "tree-mode-border-style": f"fg={c['ink']}",
         "switch-mode-match-style": on(c["ink"], c["search"]),
-        "message-style": on(c["paper"], c["ink"], f",fill={c['ink']}"),
+        "message-style": on(c["ink"], c["search"], f",fill={c['search']}"),
         "message-command-style":
-            on(c["selection"], c["ink"], f",fill={c['ink']}"),
+            on(c["ink"], c["selection"], f",fill={c['selection']}"),
         "prompt-cursor-colour": c["blue"],
         "prompt-command-cursor-colour": c["blue"],
         "menu-border-lines": "single",
@@ -356,15 +356,15 @@ def check_rendered(paper, c):
     if not expect("status line width", WIDTH, len(row)):
         return
 
-    # Session chip on the left.
+    # Session name on the left: blue on the paper bar.
     chip = f" {GLYPH}  wiki "
     expect("status line start", chip, line[:len(chip)])
-    normal = style(c["paper"], c["blue"], True)
+    normal = style(c["blue"], c["paper"], True)
     expect("session chip look", normal, look(row[:len(chip)]))
-    expect("bar background after the session chip", {c["ink"]},
+    expect("bar background after the session chip", {c["paper"]},
            {x.bg for x in row[len(chip):len(chip) + 40]})
 
-    # Window list in the centre: name and number, current one a paper chip.
+    # Window list in the centre: name and number, current one bold blue.
     windows = " 1: shell   2: nvim   3: claude "
     at = line.find(windows)
     if at < 0:
@@ -375,8 +375,8 @@ def check_rendered(paper, c):
         if abs(middle - WIDTH / 2) > 2:
             failures.append(f"window list midpoint: expected {WIDTH / 2} "
                             f"within 2, actual {middle}")
-        current, other = style(c["ink"], c["paper"], True), \
-            style(c["pale"], c["ink"])
+        current, other = style(c["blue"], c["paper"], True), \
+            style(c["grey"], c["paper"])
         expect_run("current window", row, " 1: shell ", current)
         expect_run("window 2", row, " 2: nvim ", other)
         expect_run("window 3", row, " 3: claude ", other)
@@ -388,13 +388,14 @@ def check_rendered(paper, c):
         else clock(before)
     tail = len("".join(now))
     if expect("status line end", "".join(now), line[-tail:]):
-        expect("time look", style(c["paper"], c["ink"], True),
+        expect("time look", style(c["ink"], c["paper"], True),
                look(row[-tail:-len(now[1])]))
-        expect("date look", style(c["pale"], c["ink"]), look(row[-len(now[1]):]))
+        expect("date look", style(c["grey"], c["paper"]),
+               look(row[-len(now[1]):]))
 
     # The current-window chip follows the selected window.
     paper.out("select-window", "-t", "wiki:2")
-    moved = style(c["ink"], c["paper"], True)
+    moved = style(c["blue"], c["paper"], True)
 
     def second(r):
         i = text(r).find(" 2: nvim ")
@@ -403,12 +404,12 @@ def check_rendered(paper, c):
            second(wait(bar, lambda r: second(r) == moved)))
     paper.out("select-window", "-t", "wiki:1")
 
-    # Prefix held: the chip inverts, then goes back.
+    # Prefix held: the name becomes a blue chip, then goes back.
     def chip_look(r):
         return look(r[:len(chip)])
     expect("client_prefix conditional in status-left", True,
            "#{?client_prefix," in paper.out("show-options", "-gv", "status-left"))
-    inverted = style(c["blue"], c["paper"], True)
+    inverted = style(c["paper"], c["blue"], True)
     keys("C-a")
     expect("session chip look while the prefix is held", inverted,
            chip_look(wait(bar, lambda r: chip_look(r) == inverted)))
@@ -446,7 +447,7 @@ def check_rendered(paper, c):
         expect(f"badges while {name}", [name],
                [b for b in badges if b in text(r)])
         expect_run(f"{name} badge", r, f" {name} ",
-                   style(c["paper"], colour, True))
+                   style(colour, c["paper"], True))
         expect(f"{name} badge column", len(chip) + 2, text(r).find(name))
         paper.out(*leave)
         r = bar_until(lambda t: name not in t)
@@ -501,13 +502,13 @@ def check_rendered(paper, c):
     paper.out("display-message", "-c", client, "-d", "3000", "hello paper")
     r = bar_until(lambda t: "hello paper" in t)
     if expect("message", "hello paper", text(r).strip()):
-        expect("message line look", style(c["paper"], c["ink"]), look(r))
+        expect("message line look", style(c["ink"], c["search"]), look(r))
     keys("Escape")
     bar_until(lambda t: "wiki" in t)
     keys("C-a", ":")
     r = bar_until(lambda t: t.startswith(":"))
     if expect("command prompt", ":", text(r).strip()):
-        expect("command prompt background", {c["ink"]}, {x.bg for x in r})
+        expect("command prompt background", {c["search"]}, {x.bg for x in r})
     keys("C-c")
     bar_until(lambda t: "wiki" in t)
 
