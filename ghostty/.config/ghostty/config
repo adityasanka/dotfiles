@@ -65,8 +65,10 @@ window-padding-x       = 8
 window-padding-y       = 8
 # share leftover pixels evenly between opposite edges
 window-padding-balance = true
-# coloured rows (status bars) run through the padding to the window edge
-window-padding-color   = extend
+# coloured rows (status bars) run through the padding to the window edge;
+# plain "extend" skips a row that has any paper-coloured cell, which the
+# tmux bar always has (the active window chip)
+window-padding-color   = extend-always
 
 # Minimal Title Bar
 # ---

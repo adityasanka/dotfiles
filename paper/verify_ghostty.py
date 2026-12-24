@@ -111,7 +111,7 @@ def main():
     expect(cfg, "window-padding-x", "8")
     expect(cfg, "window-padding-y", "8")
     expect(cfg, "window-padding-balance", "true")
-    expect(cfg, "window-padding-color", "extend")
+    expect(cfg, "window-padding-color", "extend-always")
     expect(cfg, "macos-titlebar-style", "tabs")
     expect(cfg, "cursor-style", "block")
     expect(cfg, "cursor-style-blink", "false")
