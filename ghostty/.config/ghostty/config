@@ -46,10 +46,10 @@ alpha-blending       = linear-corrected
 
 # Line Height
 # ---
-# 26px rows at 16px type
-adjust-cell-height   = 35%
+# 23px rows at 16px type
+adjust-cell-height   = 20%
 # keep the block cursor as tall as the row
-adjust-cursor-height = 35%
+adjust-cursor-height = 20%
 # hairline box drawing and underlines
 adjust-box-thickness       = -50%
 adjust-underline-thickness = -50%
@@ -62,18 +62,18 @@ window-width  = 160
 # Padding
 # ---
 window-padding-x       = 8
-window-padding-y       = 8
-# share leftover pixels evenly between opposite edges
-window-padding-balance = true
-# coloured rows (status bars) run through the padding to the window edge;
-# plain "extend" skips a row that has any paper-coloured cell, which the
-# tmux bar always has (the active window chip)
+# none at the top: the tmux bar is the first row, and padding above it would
+# be filled with its tint, making the bar taller with its text sitting low
+window-padding-y       = 0,8
+# leftover pixels go to the bottom and right, never above the bar
+window-padding-balance = false
+# coloured rows (status bars) run through the side padding to the window edge
 window-padding-color   = extend-always
 
-# Minimal Title Bar
+# No Title Bar
 # ---
-# transparent title bar that blends with terminal background
-macos-titlebar-style       = tabs
+# no title bar and no native tabs: tmux does windows and tabs
+macos-titlebar-style       = hidden
 # remove window title text
 title                      = " "
 # hide the folder icon
