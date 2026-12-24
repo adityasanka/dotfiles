@@ -6,6 +6,7 @@ Paper is a light terminal theme for Ghostty, Neovim and tmux, set in Berkeley Mo
 |---|---|
 | `palette.json` | The palette. The only place the colours are defined as data; every verify command reads it. |
 | `check_palette.py` | Palette check: contrast and colour-vision checks on `palette.json`. |
+| `verify_nvim.sh` | Neovim check. `nvim/` holds the two Lua files it runs, `samples/` the source files it opens. |
 | `verify.sh` | Runs the palette check and every `verify_*` command in this directory. |
 | `reference/` | The design canvas screens, exported as images. |
 
@@ -17,11 +18,13 @@ Each command prints one line per failed expectation (what, expected, actual) and
 |---|---|---|
 | `paper/check_palette.py` | Ink on paper at least 7:1. ANSI 1 to 6, 9 to 14 and grey 8 at least 4.5:1 on paper. Accents told apart under simulated protanopia, deuteranopia and tritanopia. | here |
 | `paper/verify_ghostty.py` | Ghostty's own validation and its resolved config, with `XDG_CONFIG_HOME` pointed at the checkout so the config and theme come from here. Also that fonts, keybinds, window size and option-as-alt match `master`. | here |
-| `paper/verify_nvim.*` | Highlight groups in a headless Neovim with an isolated config home. | to come |
+| `paper/verify_nvim.sh` | Palette copy, highlight groups, syntax as drawn on a Go and a TypeScript file (with and without LSP semantic tokens), statusline and startup messages, in a headless Neovim with an isolated config home. | here |
 | `paper/verify_prompt.py` | Every colour the starship prompt uses is at least 4.5:1 on paper, and htop is set to its Light Terminal scheme. | here |
 | `paper/verify_tmux.py` | Options, key bindings against `origin/master`, and the status line, borders, badges, modes, menu and popup as drawn by a throwaway tmux server. | here |
 
 Run everything with `paper/verify.sh`, or name the ones you want: `paper/verify.sh palette ghostty`. A new verify command is picked up when it is named `verify_<tool>.<ext>` and is executable.
+
+`paper/verify_nvim.sh` copies the installed plugins and Treesitter parsers to `$TMPDIR/paper-nvim` on its first run and works on that copy. It downloads nothing. Update checks, tool installers and linters are stubbed (`paper/nvim/isolate.lua`). Where Neovim has no plugins installed, it prints `SKIP` lines and checks the colourscheme alone.
 
 ### What the colour-vision check does and does not promise
 

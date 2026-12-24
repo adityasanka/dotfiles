@@ -63,8 +63,8 @@ opt.incsearch = true
 ------------------------------------------
 -- use true color for better color scheme
 opt.termguicolors = true
--- colorschemes that have both light and dark will be made dark
-opt.background = "dark"
+-- the paper colorscheme is light only
+opt.background = "light"
 
 ------------------------------------------
 -- split windows
@@ -136,9 +136,11 @@ opt.autochdir = true
 -- reduce errors by providing immediate feedback
 opt.showcmd = true
 
--- always show status line
--- improve navigation and situational awareness
-opt.laststatus = 2
+-- one status line for the whole screen, instead of one per split
+opt.laststatus = 3
+
+-- hide the ~ after the last line, hatch the filler lines in a diff
+opt.fillchars = { eob = " ", diff = "╱" }
 
 -- compact pop up menu
 opt.pumheight = 10

@@ -21,6 +21,9 @@ local plugins = {
 }
 
 local config = {
+	install = {
+		colorscheme = { "paper" },
+	},
 	checker = {
 		enabled = true,
 		notify = false,
