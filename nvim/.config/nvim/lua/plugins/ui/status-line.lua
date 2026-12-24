@@ -17,14 +17,14 @@ return {
 			},
 			sections = {
 				lualine_a = {
-					-- two paper cells (the sign column's width), so the bar starts
-					-- where the line numbers do
+					-- two ink cells (the sign column's width), so the mode block
+					-- starts where the line numbers do
 					{
 						function()
 							return "  "
 						end,
 						padding = 0,
-						color = { fg = colors.paper, bg = colors.paper },
+						color = { fg = colors.ink, bg = colors.ink },
 					},
 					"mode",
 				},

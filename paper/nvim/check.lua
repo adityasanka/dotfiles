@@ -685,12 +685,12 @@ local function check_statusline()
 		text[#text + 1] = cell[1]
 		backgrounds[hex((cell[2] or {}).background) or "default"] = true
 	end
-	-- two paper cells first: the bar starts under the number column
+	-- two ink cells first: the mode block starts under the number column
 	expect("statusline mode text", "NORMAL", table.concat(text):match("^   (%u+) "))
-	expect("statusline inset background", c.paper, hex((vim.api.nvim__inspect_cell(1, row, 1)[2] or {}).background))
-	expect("statusline bar start background", c.blue, hex((vim.api.nvim__inspect_cell(1, row, 2)[2] or {}).background))
+	expect("statusline inset background", c.ink, hex((vim.api.nvim__inspect_cell(1, row, 1)[2] or {}).background))
+	expect("statusline mode block start background", c.blue, hex((vim.api.nvim__inspect_cell(1, row, 2)[2] or {}).background))
 	expect("statusline diagnostics text", "E 1", table.concat(text):match("E %d+"))
-	expect("statusline backgrounds", { [c.paper] = true, [c.ink] = true, [c.blue] = true, [c.red] = true }, backgrounds)
+	expect("statusline backgrounds", { [c.ink] = true, [c.blue] = true, [c.red] = true }, backgrounds)
 	vim.diagnostic.reset(namespace, 0)
 	vim.cmd("only")
 end
