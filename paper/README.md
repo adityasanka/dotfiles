@@ -16,8 +16,9 @@ Each command prints one line per failed expectation (what, expected, actual) and
 | Command | Checks | Status |
 |---|---|---|
 | `paper/check_palette.py` | Ink on paper at least 7:1. ANSI 1 to 6, 9 to 14 and grey 8 at least 4.5:1 on paper. Accents told apart under simulated protanopia, deuteranopia and tritanopia. | here |
-| `paper/verify_ghostty.*` | Ghostty's resolved config, loaded from the checkout with default files disabled. | to come |
+| `paper/verify_ghostty.py` | Ghostty's own validation and its resolved config, with `XDG_CONFIG_HOME` pointed at the checkout so the config and theme come from here. Also that fonts, keybinds, window size and option-as-alt match `master`. | here |
 | `paper/verify_nvim.*` | Highlight groups in a headless Neovim with an isolated config home. | to come |
+| `paper/verify_prompt.py` | Every colour the starship prompt uses is at least 4.5:1 on paper, and htop is set to its Light Terminal scheme. | here |
 | `paper/verify_tmux.py` | Options, key bindings against `origin/master`, and the status line, borders, badges, modes, menu and popup as drawn by a throwaway tmux server. | here |
 
 Run everything with `paper/verify.sh`, or name the ones you want: `paper/verify.sh palette ghostty`. A new verify command is picked up when it is named `verify_<tool>.<ext>` and is executable.
@@ -35,11 +36,14 @@ Six accents of near-equal lightness cannot all stay far apart for a dichromat. T
 
 Where a criterion cannot be checked by a script, use computer use: open an isolated Ghostty window with the checkout's config, reproduce the scene, take a screenshot and compare it with the image in `reference/`. The reference images were drawn with a fallback font and without icons, so compare colour, layout and proportion, not letterforms. The real config keeps its Nerd Font glyphs.
 
-An isolated Ghostty window:
+`paper/shot.sh` does the mechanical part: it opens an isolated Ghostty window on the checkout's config, runs a command in it, saves a picture of that one window and closes it.
 
 ```sh
-open -na Ghostty --args --config-default-files=false --config-file="$PWD/ghostty/.config/ghostty/config"
+paper/shot.sh /tmp/colortest.png                 # the colour test, paper/colortest.sh
+paper/shot.sh /tmp/scene.png 6 nvim some/file.go  # any other scene
 ```
+
+Ghostty finds the config and the `Paper` theme through `XDG_CONFIG_HOME`, so that is the isolation: `--config-file` alone would still look for the theme under `~/.config`. Pictures worth keeping go in `screenshots/`.
 
 ## Reference images
 
