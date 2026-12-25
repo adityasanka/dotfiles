@@ -32,6 +32,8 @@ return {
 			vim.diagnostic.config({
 				-- an error hides a hint on the same line, not the other way round
 				severity_sort = true,
+				-- the message, on the line of the cursor only
+				virtual_text = { current_line = true, spacing = 2, prefix = "" },
 				signs = {
 					text = {
 						[vim.diagnostic.severity.ERROR] = "E",

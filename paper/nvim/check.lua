@@ -155,6 +155,7 @@ local NOT_TEXT = {
 	"BlinkCmpSignatureHelpBorder",
 	"WhichKeyBorder",
 	-- the hatching of filler lines in a diff
+	"DiffDelete",
 	"DiffviewDiffDelete",
 	"DiffviewDiffDeleteDim",
 	-- invisible on purpose
@@ -164,6 +165,41 @@ local NOT_TEXT = {
 	"@markup.heading.1.delimiter.vimdoc",
 	"@markup.heading.2.delimiter.vimdoc",
 }
+
+--- Text in a group that links to DiffDelete would be as pale as the filler lines
+--- and pass as exempt.
+local function check_filler_links()
+	for _, name in ipairs(vim.fn.getcompletion("", "highlight")) do
+		if vim.api.nvim_get_hl(0, { name = name }).link == "DiffDelete" then
+			say(("FAIL %s: expected its own colours, actual a link to DiffDelete, the filler lines"):format(name))
+		end
+	end
+end
+
+local function expect_contrast(what, least, text, background)
+	local ratio = contrast(text or c.ink, background)
+	if ratio < least then
+		say(("FAIL %s contrast: expected at least %.1f:1, actual %.2f:1"):format(what, least, ratio))
+	end
+end
+
+--- The groups that people read at length or must not miss, where the general
+--- floor is too low.
+local function check_reading_contrast()
+	expect_contrast("DiagnosticUnnecessary on the cursor line", 4.5, group("DiagnosticUnnecessary").fg, c.cursorline)
+	expect_contrast("help link", 4.5, group("@markup.link.vimdoc").fg, c.paper)
+	for _, severity in ipairs({ "Error", "Warn", "Info", "Hint" }) do
+		local name = "DiagnosticVirtualText" .. severity
+		expect_contrast(name .. " on the cursor line", 4.5, group(name).fg, c.cursorline)
+	end
+	for name, selected in pairs({
+		TelescopeMatching = "TelescopeSelection",
+		TelescopeResultsComment = "TelescopeSelection",
+		BlinkCmpLabelMatch = "BlinkCmpMenuSelection",
+	}) do
+		expect_contrast(name .. " on a selected row", MIN_CONTRAST, group(name).fg, group(selected).bg or c.float)
+	end
+end
 
 --- Every group with a foreground, on its own background, or on the page and the
 --- cursor line if it has none.
@@ -241,7 +277,7 @@ local function check_editor_groups()
 			SpellRare = { sp = c.purple, undercurl = true },
 			DiffAdd = { bg = c.diff_add },
 			DiffChange = { bg = c.diff_change },
-			DiffDelete = { fg = c.grey, bg = c.diff_delete },
+			DiffDelete = { fg = c.pale },
 			DiffText = { bg = c.diff_text },
 		})
 	do
@@ -260,6 +296,8 @@ local function check_interface_groups()
 		Added = { fg = c.green },
 		Changed = { fg = c.blue },
 		Removed = { fg = c.red },
+		DiagnosticUnnecessary = { fg = c.grey },
+		["@markup.link.vimdoc"] = { fg = c.blue, underline = true },
 	}
 	for severity, color in pairs({ Error = c.red, Warn = c.ochre, Info = c.blue, Hint = c.teal }) do
 		for _, part in ipairs({ "", "Sign", "Floating", "VirtualText", "VirtualLines" }) do
@@ -280,7 +318,7 @@ local function plugin_groups()
 	local border = { fg = c.pale, bg = c.float }
 	local title = { fg = c.ink, bg = c.float, bold = true }
 	local match = { fg = c.blue, bold = true }
-	local selected = { fg = c.ink, bg = c.selection, bold = true }
+	local selected = { bg = c.selection, bold = true }
 	local marked = { bg = c.selection }
 	local groups = {
 		telescope = {
@@ -293,6 +331,8 @@ local function plugin_groups()
 			TelescopePromptPrefix = match,
 			TelescopePromptCounter = { fg = c.grey },
 			TelescopePreviewLine = marked,
+			TelescopeResultsComment = { fg = c.grey },
+			TelescopeResultsDiffDelete = { fg = c.red },
 		},
 		["blink.cmp"] = {
 			BlinkCmpMenu = float,
@@ -752,11 +792,12 @@ local function check_statusline_theme()
 	end
 end
 
---- The cells of a screen row: text, and the style of each character.
-local function drawn_row(row, from, to)
+--- The cells of a screen row: text, and the style of each character. A float is
+--- drawn on a grid of its own.
+local function drawn_row(row, from, to, grid)
 	local text, styles = {}, {}
 	for col = from or 0, to or vim.o.columns - 1 do
-		local cell = vim.api.nvim__inspect_cell(1, row, col)
+		local cell = vim.api.nvim__inspect_cell(grid or 1, row, col)
 		local hl = cell[2] or {}
 		text[#text + 1] = cell[1]
 		styles[#styles + 1] = {
@@ -769,8 +810,8 @@ local function drawn_row(row, from, to)
 end
 
 --- Expects `part` in a drawn row, every character of it in one style.
-local function expect_drawn(what, row, part, hl)
-	local _, styles, cells = drawn_row(row)
+local function expect_drawn(what, row, part, hl, width, grid)
+	local _, styles, cells = drawn_row(row, 0, width and width - 1, grid)
 	local length = vim.fn.strchars(part)
 	for first = 1, #cells - length + 1 do
 		if table.concat(cells, "", first, first + length - 1) == part then
@@ -921,7 +962,7 @@ end
 -- splits
 ------------------------------------------
 local function check_splits()
-	local label = "%=%t "
+	local label = "%=%{v:lua.require'core.windows'.label()} "
 	local function bars()
 		vim.wait(50)
 		return vim.tbl_map(function(win)
@@ -1018,6 +1059,175 @@ local function check_splits()
 	vim.bo.buftype = "nofile"
 	expect("window labels, one file and a panel", { "", "" }, bars())
 	vim.cmd("only")
+end
+
+local function check_labels()
+	local label = require("core.windows").label
+	local function file(path)
+		vim.fn.mkdir(vim.fs.dirname(WORK .. "/" .. path), "p")
+		vim.fn.writefile({ "text" }, WORK .. "/" .. path)
+		return vim.fn.fnameescape(WORK .. "/" .. path)
+	end
+	--- The label of each split of two files, from the function and as drawn.
+	local function expect_labels(what, left, right, expected)
+		vim.cmd("silent! only")
+		vim.cmd.edit(file("labels/start.txt"))
+		vim.cmd("vsplit")
+		vim.cmd("wincmd h")
+		vim.cmd.edit(file(left))
+		vim.cmd("wincmd l")
+		vim.wait(50)
+		-- the label on the left must follow what is opened on the right
+		vim.cmd("redraw")
+		vim.cmd.edit(file(right))
+		vim.wait(50)
+		vim.cmd("redraw")
+		local wins = vim.api.nvim_tabpage_list_wins(0)
+		local actual, drawn = {}, {}
+		for i, win in ipairs(wins) do
+			actual[i] = vim.api.nvim_win_call(win, label)
+			local position = vim.api.nvim_win_get_position(win)
+			local last = position[2] + vim.api.nvim_win_get_width(win) - 1
+			drawn[i] = vim.trim(drawn_row(position[1], position[2], last))
+		end
+		expect("window labels, " .. what, expected, actual)
+		expect("window labels as drawn, " .. what, expected, drawn)
+	end
+	expect_labels("same name", "labels/one/same.txt", "labels/two/same.txt", { "one/same.txt", "two/same.txt" })
+	expect_labels("different names", "labels/one/same.txt", "labels/two/other.txt", { "same.txt", "other.txt" })
+	expect_labels("one name ends in the other", "labels/me.txt", "labels/same.txt", { "me.txt", "same.txt" })
+	expect_labels("same file twice", "labels/one/same.txt", "labels/one/same.txt", { "same.txt", "same.txt" })
+	expect_labels(
+		"same directory name too",
+		"labels/one/in/same.txt",
+		"labels/two/in/same.txt",
+		{ "one/in/same.txt", "two/in/same.txt" }
+	)
+	expect_labels("a percent sign", "labels/100%.txt", "labels/%f.txt", { "100%.txt", "%f.txt" })
+
+	-- names as the plugins give them; an earlier revision beside the file itself
+	vim.cmd("silent! only")
+	vim.cmd.edit(file("labels/one/same.txt"))
+	vim.cmd("vnew")
+	for name, expected in
+		vim.spairs({
+			["gitsigns:///repo/.git//:0:labels/one/same.txt"] = "same.txt (old)",
+			["gitsigns:///repo/.git//:0:same.txt"] = "same.txt (old)",
+			["gitsigns:///repo/.git//HEAD~:labels/one/same.txt"] = "same.txt (old)",
+			["diffview:///repo/.git/:0:/labels/one/same.txt"] = "same.txt (old)",
+			["fugitive:///repo/.git//0123abc/labels/one/same.txt"] = "same.txt (old)",
+			["diffview:///panels/1/DiffviewFilePanel"] = "DiffviewFilePanel",
+			["diffview://null"] = "null",
+			["oil:///repo/labels/"] = "labels/",
+			["term:///repo//123:/bin/zsh"] = "zsh",
+		})
+	do
+		vim.api.nvim_buf_set_name(0, name)
+		expect("window label of " .. name, expected, label())
+		vim.cmd("wincmd p")
+		expect("window label beside " .. name, "same.txt", label())
+		vim.cmd("wincmd p")
+	end
+	vim.cmd("bwipeout!")
+	vim.cmd("enew")
+	expect("window label of a new buffer", "[No Name]", label())
+	vim.cmd.edit("oil://" .. WORK .. "/labels/")
+	vim.wait(200)
+	expect("window label of an oil buffer", { "oil", "labels/" }, { vim.bo.filetype, label() })
+	vim.cmd("terminal")
+	expect("window label of a terminal", { "terminal", vim.fn.expand("%:t") }, { vim.bo.buftype, label() })
+	vim.cmd("bwipeout!")
+
+	-- a session saved before the label and the sign column changed
+	vim.cmd("silent! only")
+	vim.cmd.edit(file("labels/one/same.txt"))
+	vim.api.nvim_set_option_value("winbar", "%=%t ", { scope = "local" })
+	vim.api.nvim_set_option_value("signcolumn", "yes", { scope = "local" })
+	local session = vim.fn.fnameescape(WORK .. "/session.vim")
+	vim.cmd("mksession! " .. session)
+	vim.cmd("enew")
+	vim.cmd("silent source " .. session)
+	vim.wait(50)
+	expect("options after an old session", { "", "yes:2" }, { vim.wo.winbar, vim.wo.signcolumn })
+end
+
+------------------------------------------
+-- diff against an earlier revision
+------------------------------------------
+local function check_diff_colours()
+	local MAPPING = "DiffAdd:GitSignsDeletePreview"
+	local repository = WORK .. "/revision"
+	local path = repository .. "/file.txt"
+	vim.fn.mkdir(repository)
+	vim.fn.writefile({ "one", "deleted", "two", "three" }, path)
+	for _, arguments in ipairs({
+		{ "init", "-q" },
+		{ "add", "." },
+		{ "-c", "user.name=paper", "-c", "user.email=paper@localhost", "commit", "-q", "-m", "one" },
+	}) do
+		vim.system(vim.list_extend({ "git", "-C", repository }, arguments)):wait()
+	end
+	vim.fn.writefile({ "one", "two", "added", "three" }, path)
+
+	vim.cmd("silent! only")
+	vim.cmd.edit(vim.fn.fnameescape(path))
+	vim.wait(3000, function()
+		return vim.b.gitsigns_head ~= nil
+	end)
+	vim.wait(100)
+	require("gitsigns").diffthis()
+	vim.wait(3000, function()
+		return #vim.api.nvim_tabpage_list_wins(0) == 2
+	end)
+	vim.wait(200)
+	local wins = vim.api.nvim_tabpage_list_wins(0)
+	if #wins ~= 2 then
+		return expect("windows of a gitsigns diff", 2, #wins)
+	end
+	local old, new = wins[1], wins[2]
+	local name = vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(old))
+	expect("gitsigns diff, left window", "gitsigns://", name:sub(1, #"gitsigns://"))
+	expect("gitsigns diff, winhighlight", { MAPPING, "" }, { vim.wo[old].winhighlight, vim.wo[new].winhighlight })
+	-- the rows of the diff: one, deleted, two, added, three
+	vim.cmd("redraw!")
+	local function drawn(win, line)
+		local position = vim.api.nvim_win_get_position(win)
+		-- the last column: no text there, only the tint or the hatching
+		local column = position[2] + vim.api.nvim_win_get_width(win) - 1
+		local _, styles, cells = drawn_row(position[1] + line - 1, column, column)
+		return cells[1] .. " " .. style(styles[1])
+	end
+	local filler = "╱ " .. style({ fg = c.pale, bg = c.paper })
+	expect("gitsigns diff, deleted line", "  " .. style({ fg = c.ink, bg = c.diff_delete }), drawn(old, 2))
+	expect("gitsigns diff, filler for it", filler, drawn(new, 2))
+	expect("gitsigns diff, added line", "  " .. style({ fg = c.ink, bg = c.diff_add }), drawn(new, 4))
+	expect("gitsigns diff, filler for that", filler, drawn(old, 4))
+	vim.api.nvim_win_close(old, true)
+
+	-- what something else has mapped stays, during the diff and after it
+	vim.cmd("silent! only | diffoff!")
+	vim.cmd("leftabove vnew")
+	vim.api.nvim_buf_set_name(0, "gitsigns:///repo/.git//:0:file.txt")
+	vim.wo.winhighlight = "Normal:NormalFloat"
+	vim.wait(50)
+	expect("winhighlight before a diff", "Normal:NormalFloat", vim.wo.winhighlight)
+	vim.cmd("windo diffthis")
+	vim.wait(50)
+	local function mappings()
+		return vim.tbl_map(function(win)
+			return vim.wo[win].winhighlight
+		end, vim.api.nvim_tabpage_list_wins(0))
+	end
+	expect("winhighlight in a diff", { "Normal:NormalFloat," .. MAPPING, "" }, mappings())
+	vim.cmd("diffoff!")
+	vim.wait(50)
+	expect("winhighlight after a diff", { "Normal:NormalFloat", "" }, mappings())
+	-- a diff of two ordinary files
+	vim.cmd("wincmd t")
+	vim.cmd("bwipeout! | vsplit " .. vim.fn.fnameescape(WORK .. "/sample.ts") .. " | windo diffthis")
+	vim.wait(50)
+	expect("winhighlight, diff of two files", { "", "" }, mappings())
+	vim.cmd("diffoff! | silent! only")
 end
 
 ------------------------------------------
@@ -1157,6 +1367,68 @@ local function check_severity_order()
 	end
 end
 
+local function check_diagnostic_message()
+	expect("signcolumn", "yes:2", vim.go.signcolumn)
+	expect(
+		"diagnostics virtual_text",
+		{ current_line = true, spacing = 2, prefix = "" },
+		vim.diagnostic.config().virtual_text
+	)
+	vim.cmd("silent! only | enew!")
+	expect("signcolumn of a window", "yes:2", vim.wo.signcolumn)
+	vim.api.nvim_buf_set_lines(0, 0, -1, false, { "line one", "line two", "line three", "line four" })
+	local namespace = vim.api.nvim_create_namespace("paper_diagnostics")
+	local severity = vim.diagnostic.severity
+	local origin = vim.fn.screenpos(0, 1, 1).row - 1
+	--- The lines that show a message, with the cursor on `line`.
+	local function messages(line)
+		vim.api.nvim_win_set_cursor(0, { line, 0 })
+		-- headless Neovim does not wait for keys, so these do not come by themselves
+		vim.api.nvim_exec_autocmds("CursorMoved", { buf = 0 })
+		vim.api.nvim_exec_autocmds("CursorHold", { buf = 0 })
+		vim.cmd("redraw!")
+		local shown = {}
+		for i = 1, 4 do
+			if drawn_row(origin + i - 1):find("message " .. i, 1, true) then
+				shown[#shown + 1] = i
+			end
+		end
+		return shown
+	end
+	for level, color in pairs({
+		[severity.ERROR] = c.red,
+		[severity.WARN] = c.ochre,
+		[severity.INFO] = c.blue,
+		[severity.HINT] = c.teal,
+	}) do
+		vim.diagnostic.set(namespace, 0, {
+			{ lnum = 1, col = 0, message = "message 2", severity = level },
+			{ lnum = 2, col = 0, message = "message 3", severity = level },
+		})
+		local what = "diagnostic message " .. severity[level]
+		expect(what .. ", cursor on a line without one", {}, messages(1))
+		expect(what .. ", cursor on the first", { 2 }, messages(2))
+		expect_drawn(what, origin + 1, "message 2", { fg = color, bg = c.cursorline })
+		expect(what .. ", cursor on the second", { 3 }, messages(3))
+		expect(what .. ", cursor on another line", {}, messages(4))
+	end
+
+	-- a git mark beside the letter of a diagnostic
+	vim.diagnostic.set(namespace, 0, { { lnum = 1, col = 0, message = "a problem", severity = severity.WARN } })
+	vim.api.nvim_buf_set_extmark(
+		0,
+		namespace,
+		1,
+		0,
+		{ sign_text = "┃", sign_hl_group = "GitSignsChange", priority = 6 }
+	)
+	vim.cmd("redraw!")
+	local text, styles = drawn_row(origin + 1, 0, 3)
+	expect("signs of a warning on a changed line", { "W ┃ ", c.ochre, c.blue }, { text, styles[1].fg, styles[3].fg })
+	vim.diagnostic.reset(namespace, 0)
+	vim.cmd("bwipeout!")
+end
+
 local function check_search()
 	expect("hlsearch", true, vim.o.hlsearch)
 	vim.cmd("enew!")
@@ -1200,6 +1472,32 @@ local function check_picker()
 	local border = vim.api.nvim_win_get_buf(picker.preview_border.win_id)
 	local title = vim.api.nvim_buf_get_lines(border, 0, 1, false)[1]:gsub("[─┌┐]", "")
 	expect("picker preview title", true, vim.trim(title):find("some/directory/name%.txt$") ~= nil or title)
+
+	-- the selected row keeps the colours of the matched letters and of the path
+	picker:set_prompt("nam")
+	vim.wait(2000, function()
+		vim.cmd("redraw!")
+		return vim.api.nvim_buf_get_lines(picker.prompt_bufnr, 0, 1, false)[1]:find("nam", 1, true) ~= nil
+	end)
+	vim.wait(300)
+	vim.cmd("redraw!")
+	-- the picker is a float, and Neovim does not tell which grid is its own
+	local line, width = picker:get_selection_row(), vim.api.nvim_win_get_width(picker.results_win)
+	local grid
+	for candidate = 2, 200 do
+		local ok, text = pcall(drawn_row, line, 0, width - 1, candidate)
+		grid = ok and text:find("name.txt some/", 1, true) and candidate or grid
+	end
+	if grid then
+		local bg = c.selection
+		expect_drawn("picker, selected row, match", line, "nam", { fg = c.blue, bg = bg, bold = true }, width, grid)
+		expect_drawn("picker, selected row, name", line, "e.txt", { fg = c.ink, bg = bg, bold = true }, width, grid)
+		expect_drawn("picker, selected row, path", line, "some/", { fg = c.grey, bg = bg, bold = true }, width, grid)
+	else
+		expect("picker, selected row", "name.txt", "not drawn")
+	end
+	local icon = require("nvim-web-devicons").get_icon("name.txt", "txt", { default = true })
+	expect("picker icon gap", true, row:find(icon .. "  name.txt", 1, true) ~= nil or row)
 	require("telescope.actions").close(vim.api.nvim_get_current_buf())
 	vim.wait(50)
 end
@@ -1212,6 +1510,12 @@ local function check_icon_gaps()
 	local context = require("blink.cmp.completion.windows.render.context").new(draw, 1, item, {})
 	local icon = blink.appearance.kind_icons.Function
 	expect("completion icon", icon .. " ", draw.components.kind_icon.text(context))
+
+	-- the name of a file in the picker, and the width that its highlights skip
+	local transform = require("telescope.utils").transform_devicons
+	local file_icon, file_group = require("nvim-web-devicons").get_icon("a.go", "go")
+	expect("picker icon", { file_icon .. "  a.go", file_group, file_icon .. " " }, { transform("a.go", "a.go") })
+	expect("picker without icons", { "a.go" }, { transform("a.go", "a.go", true) })
 
 	-- a real popup, read where which-key waits for the next key
 	local rows
@@ -1316,6 +1620,8 @@ local function run()
 		check_palette_module()
 		check_no_stray_colours()
 		check_text_contrast()
+		check_filler_links()
+		check_reading_contrast()
 		check_statusline_theme()
 	end
 
@@ -1341,17 +1647,22 @@ local function run()
 		check_file_path()
 		check_statusline()
 		check_splits()
+		check_labels()
+		check_diff_colours()
 		check_plugin_groups()
 		check_borders()
 		check_modes()
 		check_position()
 		check_severity_order()
+		check_diagnostic_message()
 		check_search()
 		check_picker()
 		check_icon_gaps()
 		check_tabline()
 		check_no_stray_colours()
 		check_text_contrast()
+		check_filler_links()
+		check_reading_contrast()
 		vim.wait(200)
 		check_messages("opening files")
 	end

@@ -80,8 +80,9 @@ opt.splitright = true
 -- sign column
 ------------------------------------------
 -- always show the signcolumn, otherwise it would shift the
--- text each time diagnostics appear/become resolved
-opt.signcolumn = "yes"
+-- text each time diagnostics appear/become resolved. Two signs wide, so that a
+-- diagnostic does not hide the git mark of its line
+opt.signcolumn = "yes:2"
 
 ------------------------------------------
 -- system clipboard

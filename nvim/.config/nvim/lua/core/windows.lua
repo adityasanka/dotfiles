@@ -1,10 +1,13 @@
 -- What tells split windows apart: a file name above each one, and a cursor line
--- in the focused window only.
+-- in the focused window only. In a gitsigns diff, also red for deleted lines.
 
 local M = {}
 
 -- the file name, right-aligned; WinBar and WinBarNC colour it by focus
-local LABEL = "%=%t "
+local LABEL = "%=%{v:lua.require'core.windows'.label()} "
+
+-- the code of a deleted line, red as in Diffview
+local DELETED = "DiffAdd:GitSignsDeletePreview"
 
 local function is_float(win)
 	return vim.api.nvim_win_get_config(win).relative ~= ""
@@ -21,6 +24,47 @@ local function set(win, option, value)
 		-- a window one line high has no room for a label
 		pcall(vim.api.nvim_set_option_value, option, value, { win = win, scope = "local" })
 	end
+end
+
+--- The name of a file at an earlier revision, nil for any other buffer.
+local function revision_name(name)
+	local path = name:match("^diffview://(.*)$") or name:match("^fugitive://(.*)$")
+	if name:find("^diffview:///panels/") or name == "diffview://null" then
+		return nil
+	end
+	-- gitsigns://<git directory>//<revision>:<path>; the index is revision ":0"
+	path = path or name:match("^gitsigns://.-//:?[^:]*:(.*)$")
+	local tail = path and vim.fs.basename(path)
+	return tail ~= "" and tail or nil
+end
+
+--- The label of the current window: the name of its file, with as many
+--- directories as it takes to tell it from another file of that name in the tab,
+--- or with "(old)" for an earlier revision.
+function M.label()
+	local path = vim.api.nvim_buf_get_name(0)
+	local old = revision_name(path)
+	if old then
+		return vim.fn.strtrans(old) .. " (old)"
+	elseif not is_file(0) or path == "" or path:find("^%a[%w+.-]*://") then
+		-- as in the tab line: an Oil directory ends in a slash
+		return vim.fn.strtrans(path:match("[^/]+/?$") or "[No Name]")
+	end
+
+	local others = {}
+	for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+		local other = vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win))
+		if is_file(win) and other ~= path and not revision_name(other) then
+			others[#others + 1] = other
+		end
+	end
+	local directory, label = vim.fs.dirname(path), vim.fs.basename(path)
+	while directory ~= "/" and vim.iter(others):any(function(other)
+		return vim.endswith(other, "/" .. label)
+	end) do
+		directory, label = vim.fs.dirname(directory), vim.fs.basename(directory) .. "/" .. label
+	end
+	return vim.fn.strtrans(label)
 end
 
 local function update_labels(wins)
@@ -59,9 +103,32 @@ local function update_cursorlines(wins)
 	end
 end
 
+--- In a diff against an earlier revision, a line that only the old file has was
+--- deleted. To Neovim it is an added line of that window, so it would be green.
+local function update_diffs(wins)
+	for _, win in ipairs(wins) do
+		local name = vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win))
+		local old = vim.wo[win].diff and vim.startswith(name, "gitsigns://")
+		local current = vim.wo[win].winhighlight
+		local mappings = vim.split(current, ",", { trimempty = true })
+		local mapped = vim.list_contains(mappings, DELETED)
+		if old and not mapped and not current:find("DiffAdd:", 1, true) then
+			mappings[#mappings + 1] = DELETED
+			set(win, "winhighlight", table.concat(mappings, ","))
+		elseif mapped and not old then
+			-- copied to a new window, or the diff is over
+			mappings = vim.tbl_filter(function(mapping)
+				return mapping ~= DELETED
+			end, mappings)
+			set(win, "winhighlight", table.concat(mappings, ","))
+		end
+	end
+end
+
 function M.update()
 	local wins = vim.api.nvim_tabpage_list_wins(0)
 	update_labels(wins)
+	update_diffs(wins)
 	update_cursorlines(wins)
 end
 

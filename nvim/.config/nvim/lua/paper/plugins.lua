@@ -23,8 +23,9 @@ function M.get(c)
 	local float = { fg = c.ink, bg = c.float }
 	local border = { fg = c.pale, bg = c.float }
 	local title = { fg = c.ink, bg = c.float, bold = true }
-	-- the selected row of a menu, and a line that is only marked
-	local selected = { fg = c.ink, bg = c.selection, bold = true }
+	-- the selected row of a menu: no text colour, so that matched letters and
+	-- dim parts keep theirs; and a line that is only marked
+	local selected = { bg = c.selection, bold = true }
 	local marked = { bg = c.selection }
 	local match = { fg = c.blue, bold = true }
 
@@ -46,6 +47,8 @@ function M.get(c)
 		TelescopePreviewMatch = { fg = c.ink, bg = c.search },
 		TelescopeResultsLineNr = grey,
 		TelescopeResultsComment = grey,
+		-- the letters of git status; by default the tints of a diff
+		TelescopeResultsDiffDelete = { fg = c.red },
 
 		------------------------------------------
 		-- blink.cmp (completion)

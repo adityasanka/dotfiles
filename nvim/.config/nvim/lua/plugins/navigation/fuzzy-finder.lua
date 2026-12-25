@@ -23,6 +23,18 @@ return {
 		local telescope = require("telescope")
 		local builtin = require("telescope.builtin")
 
+		-- an icon is drawn two cells wide, so it needs a second space. The icon
+		-- is returned with one of them: callers place the highlights after it.
+		local utils = require("telescope.utils")
+		local transform = utils.transform_devicons
+		utils.transform_devicons = function(...)
+			local display, hl, icon = transform(...)
+			if icon and vim.startswith(display, icon .. " ") then
+				return icon .. " " .. display:sub(#icon + 1), hl, icon .. " "
+			end
+			return display, hl, icon
+		end
+
 		telescope.setup({
 			defaults = {
 				-- a long path is cut on the right, so the name goes first

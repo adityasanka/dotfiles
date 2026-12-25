@@ -117,8 +117,8 @@ function M.get(c)
 		------------------------------------------
 		DiffAdd = { bg = c.diff_add },
 		DiffChange = { bg = c.diff_change },
-		-- the foreground draws the filler lines
-		DiffDelete = { fg = c.grey, bg = c.diff_delete },
+		-- only filler lines: no code is on them, so they are not red
+		DiffDelete = { fg = c.pale },
 		DiffText = { bg = c.diff_text },
 		DiffTextAdd = { link = "DiffText" },
 		Added = { fg = c.green },
@@ -250,6 +250,8 @@ function M.get(c)
 		["@markup.link"] = { fg = c.grey },
 		["@markup.link.label"] = { fg = c.blue },
 		["@markup.link.url"] = { fg = c.blue },
+		-- help pages: a link is a tag to jump to, not punctuation
+		["@markup.link.vimdoc"] = { fg = c.blue, underline = true },
 		["@markup.raw"] = { fg = c.green },
 		-- front matter fences, and the language name on a code fence
 		["@keyword.directive.markdown"] = { fg = c.grey },
@@ -314,7 +316,7 @@ function M.get(c)
 		groups["DiagnosticUnderline" .. severity] = { sp = color, undercurl = true }
 	end
 	groups.DiagnosticDeprecated = { sp = c.red, strikethrough = true }
-	groups.DiagnosticUnnecessary = { fg = c.ghost }
+	groups.DiagnosticUnnecessary = { fg = c.grey }
 
 	return groups
 end

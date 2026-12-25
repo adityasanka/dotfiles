@@ -16,7 +16,7 @@ This file provides guidance to Claude Code when working with this Neovim configu
     │   ├── keymaps.lua         # Global keybindings (leader = Space)
     │   ├── options.lua         # Editor settings (4-space indent, relative lines, system clipboard)
     │   ├── tabline.lua         # Tab labels: number and file name
-    │   └── windows.lua         # File name above each split, cursor line in the focused one only
+    │   └── windows.lua         # File name above each split, cursor line in the focused one only, red deletions in a gitsigns diff
     ├── paper/                  # Colourscheme: palette.lua (all hex values), groups.lua, plugins.lua
     ├── lualine/themes/paper.lua # Statusline theme
     └── plugins/
