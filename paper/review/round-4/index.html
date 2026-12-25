@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper theme review, round 4</title>
+<style>
+/* Based on the round 3 board: one column of review cards on a fixed light surround. */
+:root{color-scheme:light;--page:#F6F6F3;--desk:#CFCEC7;--sheet:#FDFDFC;--text:#222222;--muted:#5C5C58;--rule:#DDDCD6;
+  --yes:#006C4C;--no:#AE3312;--blue:#2759BC;--ochre:#7E5800;
+  --ui:"IBM Plex Sans",system-ui,sans-serif;--mono:"Berkeley Mono",ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--page);scroll-padding-top:var(--top,110px)}
+body{margin:0;background:var(--page);color:var(--text);font:15px/1.5 var(--ui)}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+code{font-family:var(--mono);font-size:.93em}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+
+.top{position:sticky;top:0;z-index:20;background:var(--text);color:#F3F3EF;padding:10px 24px;display:flex;flex-direction:column;gap:8px}
+.top :focus-visible{outline-color:#9DBBFF}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
+.top h1{font-size:15px;font-weight:600;margin:0}
+.tally{font-variant-numeric:tabular-nums;font-size:14px}
+.grow{flex:1}
+.sync,.vnote{font-size:13px;color:#C6C6C0}
+#copy{background:#F3F3EF;color:var(--text);border:0;border-radius:6px;padding:6px 12px;font-weight:500;font-size:14px}
+.seg{display:inline-flex;border:1px solid #6F6F6A;border-radius:6px;overflow:hidden}
+.seg button{background:none;border:0;border-left:1px solid #6F6F6A;color:#F3F3EF;padding:4px 11px;font-size:13px}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:#F3F3EF;color:var(--text);font-weight:600}
+.seg button:focus-visible{outline-offset:-3px}
+.seg button[aria-pressed=true]:focus-visible{outline-color:var(--blue)}
+
+main{max-width:960px;margin:0 auto;padding:28px 24px 80px;display:flex;flex-direction:column;gap:36px}
+section{display:flex;flex-direction:column;gap:12px;min-width:0}
+section>p{margin:0;max-width:72ch}
+h2{font-size:22px;line-height:1.25;margin:0;font-weight:600;text-wrap:balance}
+.intro h2{font-size:26px}
+section h3{font-size:16px;font-weight:600;margin:8px 0 0}
+.index{padding:0;margin:4px 0 0;list-style:none}
+.index a{display:flex;gap:8px;align-items:baseline;text-decoration:none;padding:3px 0;font-size:14px}
+.index a:hover .t{text-decoration:underline}
+.index .n{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;background:#B4B3AC;flex:none;align-self:center}
+.dot.accept{background:var(--yes)}.dot.decline{background:var(--no)}
+
+.scroll{overflow-x:auto;border:1px solid var(--rule);border-radius:8px;background:var(--sheet);max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:7px 12px;border-top:1px solid var(--rule);font-weight:400}
+thead th{border-top:0;font-size:13px;font-weight:600;color:var(--muted)}
+.src{min-width:640px}.src th[scope=row]{width:30%;font-weight:600}
+.score{min-width:760px}.score .id{font-family:var(--mono);font-size:13px;color:var(--muted);white-space:nowrap}
+.score .crit{width:36%}.score .v{width:29%;font-variant-numeric:tabular-nums}.score .plain{color:var(--muted)}
+.score tr:has(.fail){background:#FBF1EC}
+.meas{min-width:520px}.meas th[scope=row]{width:46%}
+.meas td{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;font-size:12px;font-weight:600;line-height:1.5;padding:0 7px;border-radius:99px;margin-right:3px}
+.badge.pass{background:#D5E5DC;color:#00482F}.badge.fail{background:var(--no);color:#fff}
+.method,.plainlist,.rejected{margin:0;padding-left:22px;max-width:76ch;display:flex;flex-direction:column;gap:5px}
+.rejected{gap:10px}
+.rejected li::marker{color:var(--muted);font-family:var(--mono);font-size:13px}
+
+.cards{gap:28px}
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.card.accept{border-left:5px solid var(--yes);padding-left:16px}
+.card.decline{border-left:5px solid var(--no);padding-left:16px}
+.card>p,.words p{margin:0;max-width:76ch}
+.head{display:flex;gap:12px;align-items:baseline}
+.head .num{font-family:var(--mono);font-size:14px;color:var(--muted)}
+.head h3{font-size:19px;font-weight:600;margin:0;text-wrap:balance}
+.words{display:flex;flex-direction:column;gap:8px}
+.words ul{margin:0;padding-left:22px}
+.chg{font-weight:600}.chg code{font-weight:400}
+.note{font-size:13px;color:var(--muted)}
+.ba{display:flex;flex-direction:column;gap:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools button{background:none;border:1px solid #BEBDB6;border-radius:6px;padding:3px 10px;font-size:13px;color:var(--text)}
+.tools button[aria-pressed=true]{background:var(--text);color:#fff;border-color:var(--text)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.shot{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lab{font-size:13px;font-weight:600;color:var(--muted)}
+.lab.after{color:var(--blue)}
+.stage{background:var(--desk);border-radius:8px;padding:16px}
+.scene{display:block;max-width:100%;height:auto;image-rendering:auto;margin:0 auto;border-radius:6px;box-shadow:0 0 0 .5px rgba(0,0,0,.28)}
+pre.win{margin:0;background:var(--page);border-radius:6px;padding:12px 14px;overflow-x:auto;font:13px/1.6 var(--mono);box-shadow:0 0 0 .5px rgba(0,0,0,.28)}
+/* swap in place: both pictures share one grid cell, so nothing moves when they flip */
+.ba.flip .shot{grid-area:1/1}
+.ba.flip .shot.after,.ba.flip.show-after .shot.before{visibility:hidden}
+.ba.flip.show-after .shot.after{visibility:visible}
+.ba.flip .stage{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cost{border-left:3px solid var(--ochre);padding-left:12px}
+.chips{display:flex;flex-wrap:wrap;gap:10px 32px}
+.swap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cl{font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:14px}
+.chip i{width:34px;height:24px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.decide{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;border-top:1px solid var(--rule);padding-top:14px}
+.decide button{border:1.5px solid var(--text);background:none;border-radius:6px;padding:7px 18px;font-weight:600;color:var(--text)}
+.decide button.yes[aria-pressed=true]{background:var(--yes);border-color:var(--yes);color:#fff}
+.decide button.no[aria-pressed=true]{background:var(--no);border-color:var(--no);color:#fff}
+.decide textarea{flex:1 1 320px;min-height:40px;height:40px;font:14px/1.4 var(--ui);padding:8px 10px;border:1px solid #8C8C87;border-radius:6px;background:#fff;color:var(--text);resize:vertical}
+.decide label{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="line"><h1>Paper theme review, round 4</h1><span class="tally" id="done" aria-live="polite">0 of 5 decided</span><span class="grow"></span><span class="sync" id="sync" role="status">Saved in this browser</span><button id="copy" type="button">Copy decisions</button></div>
+  <div class="line"><span id="va">View as:</span><div class="seg" role="group" aria-labelledby="va"><button type="button" data-vision="normal" aria-pressed="true">Full colour vision</button><button type="button" data-vision="deuteranopia" aria-pressed="false">Deuteranopia</button><button type="button" data-vision="protanopia" aria-pressed="false">Protanopia</button><button type="button" data-vision="tritanopia" aria-pressed="false">Tritanopia</button></div><span class="vnote">Simulated (Machado 2009), not a test with colour-blind readers.</span></div>
+</header>
+<main>
+<section class="intro">
+  <h2>Paper theme, round 4: colour-theory evaluation</h2>
+  <p>Round 4 steps back from individual screens and evaluates the palette itself against the process and criteria in four articles on colour-scheme design. It proposes five changes. Each was measured before and after, in numbers and in real Ghostty captures. Seven other ideas were tested and rejected.</p>
+  <p>Nothing on <code>paper-theme</code> has changed. The proposal is one patch (<code>candidate.patch</code>, 5 files) that passes the full <code>paper/verify.sh</code>. Every After picture shows all five proposals applied together, so the hunk and diff pictures also carry the new teal.</p>
+  <ol class="index"><li><a href="#p1"><span class="n">1</span><span class="dot" id="dot-p1"></span><span class="t">Make teal darker and a little bluer</span></a></li><li><a href="#p2"><span class="n">2</span><span class="dot" id="dot-p2"></span><span class="t">Separate the diff add and delete tints by lightness as well as hue</span></a></li><li><a href="#p3"><span class="n">3</span><span class="dot" id="dot-p3"></span><span class="t">Keep syntax colours readable on changed text and on a selection</span></a></li><li><a href="#p4"><span class="n">4</span><span class="dot" id="dot-p4"></span><span class="t">Keep bright red and bright yellow apart for colour-blind readers</span></a></li><li><a href="#p5"><span class="n">5</span><span class="dot" id="dot-p5"></span><span class="t">Turn the criteria into checks</span></a></li></ol>
+</section>
+<section>
+  <h2>What this round did</h2>
+  <h3>Sources and what each contributed</h3>
+  <div class="scroll" tabindex="0" role="region" aria-label="Sources"><table class="src"><thead><tr><th scope="col">Source</th><th scope="col">Criteria taken from it</th></tr></thead><tbody><tr><th scope="row">Solarized (Schoonover)</th><td>Choose in a perceptual space. Keep accents in a narrow lightness band and justify any outlier. Text must be as readable on a highlight as on the background. Lower brightness contrast is fine only if hues stay distinct. Test on miscalibrated displays, in changed lighting, with thin and heavy fonts.</td></tr>
+<tr><th scope="row">Let's create a terminal color scheme (Vocke) and Root Loops</th><td>Split the 16 slots into four neutrals and twelve accents. Equal HSL lightness is not equal perceived lightness; fixed chroma fails because each hue has a different gamut limit. Brights may be lighter, identical, or absent. Test with a foreground-on-background grid, not a swatch row.</td></tr>
+<tr><th scope="row">How to choose colors for your CLI applications (Razzaghipour)</th><td>Programs assume things about slots. Every slot must be readable on the default background, bright slots must keep their hue, bright black must be faded but legible, and bold may be drawn as bright.</td></tr>
+<tr><th scope="row">Color theory for terminal themes (Moltamp) and its sibling posts</th><td>One accent does most of the work. Red is the strongest signal, then yellow, then green; information hues are quietest. Comments recede. Chrome is quieter than content. Judge with real content, in daylight and at night.</td></tr></tbody></table></div>
+  <p>Two of the four articles give no numbers. Thresholds below are WCAG's where one exists and are otherwise set from measurements of this palette and stated.</p>
+  <h3>Method</h3>
+  <ol class="method"><li>Measure every colour in OKLCH and CIELAB, with WCAG contrast.</li><li>Measure every pair of text colours as an OKLab distance, in full colour vision and under simulated deuteranopia, protanopia and tritanopia (Machado 2009, severity 1.0).</li><li>Measure the same things <b>as rendered</b>: capture real Ghostty text at the configured font, convert the capture to sRGB, and average the stroke pixels.</li><li>Repeat under a washed-out display (gamma ×0.82), a crushed one (×1.18) and Night Shift.</li><li>Form a hypothesis, test it, keep it only if the numbers and a capture agree.</li></ol>
+  <p>Rendered text is paler than its hex: strokes at 14 pt cover about 70% of a pixel. A colour that is 6.0:1 on paper renders at about 5.0:1, and distances between colours shrink by about 12%. This is why the accents sit at 6:1 and not at the 4.5:1 minimum.</p>
+</section>
+<section>
+  <h2>Scorecard</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="Scorecard"><table class="score"><thead><tr><th scope="col">#</th><th scope="col">Criterion</th><th scope="col">Now</th><th scope="col">Proposed</th></tr></thead><tbody><tr><th scope="row" class="id">A1</th><td class="crit">Body text at least 7:1</td><td class="v"><span class="badge pass">pass</span> 14.69:1</td><td class="v plain">unchanged</td></tr>
+<tr><th scope="row" class="id">A2</th><td class="crit">Every text slot at least 4.5:1 on paper</td><td class="v"><span class="badge pass">pass</span> (4.60 to 8.69)</td><td class="v"><span class="badge pass">pass</span></td></tr>
+<tr><th scope="row" class="id">A3</th><td class="crit">Accents keep 4.5:1 on every tint that sits under code</td><td class="v"><span class="badge fail">fail</span> 3.87 on changed text, 4.49 on selection</td><td class="v"><span class="badge pass">pass</span> 4.53, 4.57</td></tr>
+<tr><th scope="row" class="id">B1</th><td class="crit">Accent lightness banded, outliers justified</td><td class="v"><span class="badge pass">pass</span> five at L* 40, red at 30 for a measured reason</td><td class="v"><span class="badge pass">pass</span> red and teal form a darker tier</td></tr>
+<tr><th scope="row" class="id">B2</th><td class="crit">Neutrals share one temperature</td><td class="v"><span class="badge pass">pass</span> all at hue 106</td><td class="v plain">unchanged</td></tr>
+<tr><th scope="row" class="id">C1</th><td class="crit">Any two text colours at least 0.09 apart</td><td class="v"><span class="badge fail">fail</span> green/teal 0.067, teal/grey 0.081</td><td class="v"><span class="badge pass">pass</span> worst 0.097</td></tr>
+<tr><th scope="row" class="id">C1r</th><td class="crit">Same, as rendered</td><td class="v plain">0.059</td><td class="v plain">0.087</td></tr>
+<tr><th scope="row" class="id">C2</th><td class="crit">Any two accents at least 0.04 apart for colour-blind readers</td><td class="v"><span class="badge fail">fail</span> worst 0.012</td><td class="v"><span class="badge pass">pass</span> worst 0.041</td></tr>
+<tr><th scope="row" class="id">C3</th><td class="crit">Error and warning colours stay apart for colour-blind readers</td><td class="v"><span class="badge fail">fail</span> normal slots pass (0.070); <b>bright slots fail</b> (0.020)</td><td class="v"><span class="badge pass">pass</span> (0.046)</td></tr>
+<tr><th scope="row" class="id">C4</th><td class="crit">Diff tints at least 0.025 apart in every kind of colour vision</td><td class="v"><span class="badge fail">fail</span> 0.007 and 0.011</td><td class="v"><span class="badge pass">pass</span> worst 0.028</td></tr>
+<tr><th scope="row" class="id">C5</th><td class="crit">Worst pair under a washed, crushed or Night Shift display</td><td class="v plain">0.064 / 0.070 / 0.043</td><td class="v plain">0.097 / 0.089 / 0.071</td></tr>
+<tr><th scope="row" class="id">D1</th><td class="crit">All 16 slots readable as text on the default background</td><td class="v"><span class="badge pass">pass</span> (slot 15 through Ghostty's contrast guard, captured)</td><td class="v plain">unchanged</td></tr>
+<tr><th scope="row" class="id">D2</th><td class="crit">289-cell foreground-on-background grid, as rendered</td><td class="v plain">286 cells at 3.8:1 or more; 3 under 3:1</td><td class="v plain">unchanged, see rejected idea 6</td></tr>
+<tr><th scope="row" class="id">D3</th><td class="crit">Black on any accent background falls under the guard</td><td class="v"><span class="badge pass">pass</span> by 0.014</td><td class="v"><span class="badge pass">pass</span> now checked</td></tr>
+<tr><th scope="row" class="id">E1</th><td class="crit">One interface accent</td><td class="v"><span class="badge pass">pass</span> blue</td><td class="v plain">unchanged</td></tr>
+<tr><th scope="row" class="id">E2</th><td class="crit">Red reserved for trouble</td><td class="v"><span class="badge pass">pass</span> 0.7% of text pixels in the Go sample</td><td class="v plain">unchanged</td></tr>
+<tr><th scope="row" class="id">E3</th><td class="crit">Colour is selective</td><td class="v"><span class="badge pass">pass</span> 61% of text pixels are ink or grey</td><td class="v plain">unchanged</td></tr>
+<tr><th scope="row" class="id">E4</th><td class="crit">Red is the strongest signal</td><td class="v"><span class="badge pass">pass</span> 8.69:1, darkest accent</td><td class="v plain">unchanged</td></tr></tbody></table></div>
+</section>
+<section class="cards">
+<h2>Proposals, strongest first</h2>
+<article class="card" id="p1" aria-labelledby="t-p1">
+  <div class="head"><span class="num">1</span><h3 id="t-p1">Make teal darker and a little bluer</h3></div>
+  <div class="words"><p class="chg"><code>#056872</code> → <code>#005770</code> (and bright cyan <code>#006877</code> → <code>#005674</code>).</p><p>Teal is the least distinct colour in the palette and the joint most-used accent: types are 12.5% of text pixels in the Go sample, level with keywords. It sits 0.067 from green (strings) and 0.081 from comment grey, where every other pair is 0.097 or more. Teal is already at 98% of what sRGB can show at its lightness, so it cannot be made more vivid. Lightness is the one free axis: at 7.5:1 it separates from green, grey and blue at once.</p></div>
+  <div class="ba" id="ba-p1">
+    <div class="tools"><button type="button" data-flip="p1" aria-pressed="false">Swap in place</button><button type="button" data-turn="p1" hidden>Show after</button><span class="note" id="fl-p1"></span></div>
+    <div class="pair"><div class="shot before"><span class="lab before">Before, as it is now</span><div class="stage"><img class="scene" data-scene="code" data-side="before" data-desc="Go code in Neovim" src="img/code-before-normal.png" alt="Go code in Neovim, before, full colour vision" width="800" height="325" draggable="false"></div></div><div class="shot after"><span class="lab after">After, as proposed</span><div class="stage"><img class="scene" data-scene="code" data-side="after" data-desc="Go code in Neovim" src="img/code-after-normal.png" alt="Go code in Neovim, after, full colour vision" width="800" height="325" draggable="false"></div></div></div>
+  </div>
+  <div class="scroll" tabindex="0" role="region" aria-label="Measurements for proposal 1"><table class="meas"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Proposed</th></tr></thead><tbody><tr><th scope="row">Teal on paper</th><td>6.01:1</td><td>7.47:1</td></tr>
+<tr><th scope="row">Teal to green / grey / blue</th><td>0.067 / 0.081 / 0.138</td><td>0.104 / 0.097 / 0.128</td></tr>
+<tr><th scope="row">Same, as rendered</th><td>0.059 / 0.075 / 0.124</td><td>0.087 / 0.095 / 0.118</td></tr>
+<tr><th scope="row">Worst accent pair, colour-blind</th><td>0.012</td><td>0.041</td></tr>
+<tr><th scope="row">Colour-blind warnings from the palette check</th><td>4</td><td>0</td></tr>
+<tr><th scope="row">Worst pair under Night Shift</th><td>0.043</td><td>0.071</td></tr></tbody></table></div>
+  <p class="cost"><b>Cost:</b> Types read a little heavier than keywords. Teal to blue shortens from 0.138 to 0.128.</p>
+  
+  <div class="chips"><div class="swap"><span class="cl">Teal</span><span class="chip"><i style="background:#056872"></i><code>#056872</code></span><span aria-label="changes to">→</span><span class="chip"><i style="background:#005770"></i><code>#005770</code></span></div><div class="swap"><span class="cl">Bright cyan</span><span class="chip"><i style="background:#006877"></i><code>#006877</code></span><span aria-label="changes to">→</span><span class="chip"><i style="background:#005674"></i><code>#005674</code></span></div></div>
+  <div class="decide">
+    <button type="button" class="yes" data-v="accept" data-id="p1" aria-pressed="false">Accept</button>
+    <button type="button" class="no" data-v="decline" data-id="p1" aria-pressed="false">Decline</button>
+    <label for="c-p1">Comment on proposal 1</label>
+    <textarea id="c-p1" data-id="p1" placeholder="Optional comment: what you would change, or why not"></textarea>
+  </div>
+</article>
+<article class="card" id="p2" aria-labelledby="t-p2">
+  <div class="head"><span class="num">2</span><h3 id="t-p2">Separate the diff add and delete tints by lightness as well as hue</h3></div>
+  <div class="words"><p class="chg">Add <code>#D8E5DF</code> → <code>#D9F0E5</code>. Delete <code>#EDDFD8</code> → <code>#EDD9CF</code>. Change is unchanged.</p><p>The three tints share one lightness and differ only in a faint hue. For a red-green colour-blind reader the add and delete tints are 0.011 to 0.013 apart, which is the same colour. For a tritan reader add and change are 0.007 apart. The proposal makes add lighter and greener and delete darker and warmer, so lightness carries the difference when hue cannot.</p></div>
+  <div class="ba" id="ba-p2">
+    <div class="tools"><button type="button" data-flip="p2" aria-pressed="false">Swap in place</button><button type="button" data-turn="p2" hidden>Show after</button><span class="note" id="fl-p2"></span></div>
+    <div class="pair"><div class="shot before"><span class="lab before">Before, as it is now</span><div class="stage"><img class="scene" data-scene="hunk" data-side="before" data-desc="Diff hunk with deleted, added and changed lines" src="img/hunk-before-normal.png" alt="Diff hunk with deleted, added and changed lines, before, full colour vision" width="783" height="186" draggable="false"></div></div><div class="shot after"><span class="lab after">After, as proposed</span><div class="stage"><img class="scene" data-scene="hunk" data-side="after" data-desc="Diff hunk with deleted, added and changed lines" src="img/hunk-after-normal.png" alt="Diff hunk with deleted, added and changed lines, after, full colour vision" width="783" height="186" draggable="false"></div></div></div>
+  </div>
+  <div class="scroll" tabindex="0" role="region" aria-label="Measurements for proposal 2"><table class="meas"><thead><tr><th scope="col">Pair, worst case over four kinds of vision</th><th scope="col">Now</th><th scope="col">Proposed</th></tr></thead><tbody><tr><th scope="row">Add to delete</th><td>0.011</td><td>0.037</td></tr>
+<tr><th scope="row">Add to change</th><td>0.007</td><td>0.028</td></tr>
+<tr><th scope="row">Change to delete</th><td>0.027</td><td>0.037</td></tr>
+<tr><th scope="row">Weakest accent on add / on delete</th><td>4.93 / 4.92</td><td>5.34 / 4.70</td></tr></tbody></table></div>
+  <p class="cost"><b>Cost:</b> The add tint is slightly more saturated (chroma 0.016 → 0.028).</p>
+  
+  <div class="chips"><div class="swap"><span class="cl">Add</span><span class="chip"><i style="background:#D8E5DF"></i><code>#D8E5DF</code></span><span aria-label="changes to">→</span><span class="chip"><i style="background:#D9F0E5"></i><code>#D9F0E5</code></span></div><div class="swap"><span class="cl">Delete</span><span class="chip"><i style="background:#EDDFD8"></i><code>#EDDFD8</code></span><span aria-label="changes to">→</span><span class="chip"><i style="background:#EDD9CF"></i><code>#EDD9CF</code></span></div></div>
+  <div class="decide">
+    <button type="button" class="yes" data-v="accept" data-id="p2" aria-pressed="false">Accept</button>
+    <button type="button" class="no" data-v="decline" data-id="p2" aria-pressed="false">Decline</button>
+    <label for="c-p2">Comment on proposal 2</label>
+    <textarea id="c-p2" data-id="p2" placeholder="Optional comment: what you would change, or why not"></textarea>
+  </div>
+</article>
+<article class="card" id="p3" aria-labelledby="t-p3">
+  <div class="head"><span class="num">3</span><h3 id="t-p3">Keep syntax colours readable on changed text and on a selection</h3></div>
+  <div class="words"><p class="chg">Changed text <code>#BCCAE4</code> → <code>#C6DAFF</code>. Selection <code>#C9D9F5</code> → <code>#CBDBF6</code>.</p><p>The tint that marks changed words inside a changed line is dark enough that every syntax colour on it drops to 3.9:1 (3.4 to 3.5 as rendered). The selection misses 4.5:1 by 0.01 for ochre. With accents at 5.9:1 a tint can be at most 1.31:1 darker than paper before a syntax colour on it fails AA. The proposed tint stays inside that budget and gets its visibility from colour instead of darkness.</p></div>
+  <div class="ba" id="ba-p3">
+    <div class="tools"><button type="button" data-flip="p3" aria-pressed="false">Swap in place</button><button type="button" data-turn="p3" hidden>Show after</button><span class="note" id="fl-p3"></span></div>
+    <div class="pair"><div class="shot before"><span class="lab before">Before, as it is now</span><div class="stage"><img class="scene" data-scene="hunk" data-side="before" data-desc="Diff hunk with deleted, added and changed lines" src="img/hunk-before-normal.png" alt="Diff hunk with deleted, added and changed lines, before, full colour vision" width="783" height="186" draggable="false"></div><div class="stage"><img class="scene" data-scene="vimdiff" data-side="before" data-desc="nvim -d, right-hand pane" src="img/vimdiff-before-normal.png" alt="nvim -d, right-hand pane, before, full colour vision" width="692" height="320" draggable="false"></div></div><div class="shot after"><span class="lab after">After, as proposed</span><div class="stage"><img class="scene" data-scene="hunk" data-side="after" data-desc="Diff hunk with deleted, added and changed lines" src="img/hunk-after-normal.png" alt="Diff hunk with deleted, added and changed lines, after, full colour vision" width="783" height="186" draggable="false"></div><div class="stage"><img class="scene" data-scene="vimdiff" data-side="after" data-desc="nvim -d, right-hand pane" src="img/vimdiff-after-normal.png" alt="nvim -d, right-hand pane, after, full colour vision" width="692" height="320" draggable="false"></div></div></div>
+  </div>
+  <div class="scroll" tabindex="0" role="region" aria-label="Measurements for proposal 3"><table class="meas"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Proposed</th></tr></thead><tbody><tr><th scope="row">Weakest accent on changed text</th><td>3.87:1</td><td>4.53:1</td></tr>
+<tr><th scope="row">Same, as rendered</th><td>3.36 to 3.50</td><td>3.83 to 4.04</td></tr>
+<tr><th scope="row">Weakest accent on selection</th><td>4.49:1</td><td>4.57:1</td></tr>
+<tr><th scope="row">Changed text against its line</th><td>0.077</td><td>0.043</td></tr></tbody></table></div>
+  <p class="cost"><b>Cost:</b> This one is a trade. The changed words stand out less from the changed line (0.077 → 0.043). sRGB has no light blue that is both this light and more saturated. Decline it if a strong word-level mark matters more than the colour of the words.</p>
+  
+  <div class="chips"><div class="swap"><span class="cl">Changed text</span><span class="chip"><i style="background:#BCCAE4"></i><code>#BCCAE4</code></span><span aria-label="changes to">→</span><span class="chip"><i style="background:#C6DAFF"></i><code>#C6DAFF</code></span></div><div class="swap"><span class="cl">Selection</span><span class="chip"><i style="background:#C9D9F5"></i><code>#C9D9F5</code></span><span aria-label="changes to">→</span><span class="chip"><i style="background:#CBDBF6"></i><code>#CBDBF6</code></span></div></div>
+  <div class="decide">
+    <button type="button" class="yes" data-v="accept" data-id="p3" aria-pressed="false">Accept</button>
+    <button type="button" class="no" data-v="decline" data-id="p3" aria-pressed="false">Decline</button>
+    <label for="c-p3">Comment on proposal 3</label>
+    <textarea id="c-p3" data-id="p3" placeholder="Optional comment: what you would change, or why not"></textarea>
+  </div>
+</article>
+<article class="card" id="p4" aria-labelledby="t-p4">
+  <div class="head"><span class="num">4</span><h3 id="t-p4">Keep bright red and bright yellow apart for colour-blind readers</h3></div>
+  <div class="words"><p class="chg">Bright yellow <code>#8A5100</code> → <code>#775200</code>. Bright red is unchanged.</p><p>Compilers and linters print errors in bright red and warnings in bright yellow. For a deuteranope the two are 0.020 apart. Bright yellow had drifted toward orange (hue 65, ochre is 79), which is the direction of red. The proposal returns it to ochre's hue and makes it darker than bright red.</p></div>
+  <div class="ba" id="ba-p4">
+    <div class="tools"><button type="button" data-flip="p4" aria-pressed="false">Swap in place</button><button type="button" data-turn="p4" hidden>Show after</button><span class="note" id="fl-p4"></span></div>
+    <div class="pair"><div class="shot before"><span class="lab before">Before, as it is now</span><div class="stage"><img class="scene" data-scene="build" data-side="before" data-desc="Compiler output with a warning and an error" src="img/build-before-normal.png" alt="Compiler output with a warning and an error, before, full colour vision" width="588" height="85" draggable="false"></div></div><div class="shot after"><span class="lab after">After, as proposed</span><div class="stage"><img class="scene" data-scene="build" data-side="after" data-desc="Compiler output with a warning and an error" src="img/build-after-normal.png" alt="Compiler output with a warning and an error, after, full colour vision" width="588" height="85" draggable="false"></div></div></div>
+  </div>
+  <div class="scroll" tabindex="0" role="region" aria-label="Measurements for proposal 4"><table class="meas"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Proposed</th></tr></thead><tbody><tr><th scope="row">Bright red to bright yellow, deuteranopia / protanopia</th><td>0.020 / 0.057</td><td>0.046 / 0.046</td></tr>
+<tr><th scope="row">Same pair, full colour vision, as rendered</th><td>0.114</td><td>0.139</td></tr>
+<tr><th scope="row">Bright yellow on paper</th><td>5.95:1</td><td>6.48:1</td></tr></tbody></table></div>
+  
+  <p>A lighter bright red was tried first and scored higher, but black text on a bright-red background then reached 2.61:1, above the 2.5:1 at which Ghostty redraws unreadable text. It would have stayed black on red. The new check caught it.</p>
+  <div class="chips"><div class="swap"><span class="cl">Bright yellow</span><span class="chip"><i style="background:#8A5100"></i><code>#8A5100</code></span><span aria-label="changes to">→</span><span class="chip"><i style="background:#775200"></i><code>#775200</code></span></div></div>
+  <div class="decide">
+    <button type="button" class="yes" data-v="accept" data-id="p4" aria-pressed="false">Accept</button>
+    <button type="button" class="no" data-v="decline" data-id="p4" aria-pressed="false">Decline</button>
+    <label for="c-p4">Comment on proposal 4</label>
+    <textarea id="c-p4" data-id="p4" placeholder="Optional comment: what you would change, or why not"></textarea>
+  </div>
+</article>
+<article class="card" id="p5" aria-labelledby="t-p5">
+  <div class="head"><span class="num">5</span><h3 id="t-p5">Turn the criteria into checks</h3></div>
+  <div class="words"><p><code>paper/check_palette.py</code> today fails only when two accents are almost the same colour (0.01) and prints the rest as warnings. The proposal makes the round 4 criteria hard failures:</p><ul><li>every pair of accents at least 0.04 apart under each colour-vision deficiency;</li><li>every pair of text colours, grey included, at least 0.09 apart;</li><li>every accent at least 4.5:1 on the selection and on each diff tint;</li><li>the three diff tints at least 0.025 apart in every kind of colour vision;</li><li>black on every accent under Ghostty's 2.5:1 guard.</li></ul><p>The current palette fails 14 of these. The proposed palette passes all of them. Eight mutations, one per proposed colour and one for the rejected bright red, were each caught.</p></div>
+  <div class="pair"><div class="shot"><span class="lab">Current palette</span><div class="stage"><pre class="win" tabindex="0" role="region" aria-label="Current palette, check output">FAIL ansi 2 #006C4C vs ansi 6 #056872 under tritanopia: expected OKLab distance &gt;= 0.04, actual 0.012
+FAIL ansi 4 #2759BC vs ansi 6 #056872 under tritanopia: expected OKLab distance &gt;= 0.04, actual 0.036
+FAIL ansi 9 #B81B00 vs ansi 11 #8A5100 under deuteranopia: expected OKLab distance &gt;= 0.04, actual 0.020
+FAIL ansi 10 #006C44 vs ansi 14 #006877 under tritanopia: expected OKLab distance &gt;= 0.04, actual 0.018
+FAIL ansi 2 #006C4C vs ansi 6 #056872: expected OKLab distance &gt;= 0.09, actual 0.067
+FAIL ansi 6 #056872 vs ansi 8 #5C5C58: expected OKLab distance &gt;= 0.09, actual 0.081
+FAIL ansi 2 #006C4C on diff_text #BCCAE4: expected contrast &gt;= 4.5:1, actual 3.91:1
+FAIL ansi 3 #7E5800 on diff_text #BCCAE4: expected contrast &gt;= 4.5:1, actual 3.87:1
+FAIL ansi 4 #2759BC on diff_text #BCCAE4: expected contrast &gt;= 4.5:1, actual 3.92:1
+FAIL ansi 5 #8A4192 on diff_text #BCCAE4: expected contrast &gt;= 4.5:1, actual 3.91:1
+FAIL ansi 6 #056872 on diff_text #BCCAE4: expected contrast &gt;= 4.5:1, actual 3.93:1
+FAIL ansi 3 #7E5800 on selection #C9D9F5: expected contrast &gt;= 4.5:1, actual 4.49:1
+FAIL diff_add #D8E5DF vs diff_change #DDE3EC, any colour vision: expected OKLab distance &gt;= 0.025, actual 0.007
+FAIL diff_add #D8E5DF vs diff_delete #EDDFD8, any colour vision: expected OKLab distance &gt;= 0.025, actual 0.011
+palette: 14 failure(s)</pre></div></div><div class="shot"><span class="lab">Proposed palette</span><div class="stage"><pre class="win" tabindex="0" role="region" aria-label="Proposed palette, check output">palette: ok</pre></div></div></div>
+  
+  
+  
+  
+  <div class="decide">
+    <button type="button" class="yes" data-v="accept" data-id="p5" aria-pressed="false">Accept</button>
+    <button type="button" class="no" data-v="decline" data-id="p5" aria-pressed="false">Decline</button>
+    <label for="c-p5">Comment on proposal 5</label>
+    <textarea id="c-p5" data-id="p5" placeholder="Optional comment: what you would change, or why not"></textarea>
+  </div>
+</article>
+</section>
+<section>
+  <h2>Tested and rejected</h2>
+  <ol class="rejected"><li><b>Lighten red into the accent band.</b> Solarized treated a darker red as a defect. Here red's darkness is what separates errors from warnings for a deuteranope: at 6.5:1 red and ochre are 0.008 apart, at today's 8.69:1 they are 0.070 apart. Red stays.</li><li><b>Move green toward yellow</b> to open the gap to teal. Any green yellower than today's drops red/green below 0.08 under deuteranopia and pulls green toward ochre for the same readers. Green stays.</li><li><b>Raise the lightness of the low-chroma accents</b> to give them more colour. Green, ochre and teal are already at 98 to 100% of the sRGB gamut, and they cannot go lighter: below 5.88:1, black text on an accent background would rise above Ghostty's 2.5:1 guard and stay unreadable.</li><li><b>Thicken the font</b> to carry more colour per stroke. Ink area rose 33% but stroke contrast rose 2% and distances between colours did not move.</li><li><b>Shift teal's hue alone</b>, at the same lightness. Full-vision distance improved to 0.096, but the worst colour-blind pair only reached 0.020 and purple/teal fell from 0.047 to 0.031. Darkening does better on every count.</li><li><b>Swap ANSI 7 and 8</b> so bright black is the fainter grey, as programs expect. It would fix the 3 weak grid cells but make bright-black text 4.6:1 (3.8 as rendered), which is the pale text that round 3 removed.</li><li><b>Lower body contrast</b> toward the 7 to 11:1 some authors recommend. The argument is halation of light text on dark; it does not transfer to dark text on paper, and nothing measured here improved.</li></ol>
+</section>
+<section>
+  <h2>Seen, not proposed</h2>
+  <ul class="plainlist"><li><code>nvim -d</code> and <code>vimdiff</code> tint lines that exist only in the old file green, because Vim calls them added in that buffer. Diffview and gitsigns are already corrected; plain diff mode is not.</li><li><code>gh pr view</code> renders Markdown with a dark-terminal style when it cannot detect the background; its pale greys are redrawn black by Ghostty's guard.</li></ul>
+</section>
+<section>
+  <h2>What was not verified</h2>
+  <ul class="plainlist"><li>Colour-vision results are simulations, not tests with colour-blind readers.</li><li>Display results are simulated transforms, not other monitors.</li><li>The add/delete/change hunk in the prototype is real Ghostty text in the palette's colours, laid out like a gitsigns preview; Diffview itself was not captured. The <code>nvim -d</code> capture is real Neovim.</li><li>The proposed checks exist only in the scratch patch.</li></ul>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const F=[...document.querySelectorAll('.card')].map((el,i)=>({id:el.id,n:i+1,t:el.querySelector('h3').textContent}));
+const VISION={normal:'full colour vision',deuteranopia:'deuteranopia, simulated',protanopia:'protanopia, simulated',tritanopia:'tritanopia, simulated'};
+const KEY='paper-review-v4',COLL='decisions-r4';
+const state={},touched=new Set();F.forEach(f=>state[f.id]={v:'',c:''});
+let db=null;
+const entry=(v,c)=>({v:v==='accept'||v==='decline'?v:'',c:typeof c==='string'?c:''});
+
+function paint(){
+  let n=0;
+  F.forEach(f=>{
+    const s=state[f.id],card=$(f.id);if(s.v)n++;
+    card.classList.toggle('accept',s.v==='accept');card.classList.toggle('decline',s.v==='decline');
+    card.querySelectorAll('.decide button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===s.v)));
+    $('dot-'+f.id).className='dot '+s.v;
+    const ta=$('c-'+f.id);if(ta.value!==s.c)ta.value=s.c;
+  });
+  $('done').textContent=n+' of '+F.length+' decided';
+}
+const timers={};
+const saveFailed=()=>{$('sync').textContent='Could not save to the page; use Copy decisions'};
+function save(id,now){
+  touched.add(id);
+  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){if(!db)$('sync').textContent='Not saved; use Copy decisions'}
+  if(!db)return;
+  clearTimeout(timers[id]);
+  timers[id]=setTimeout(async()=>{
+    const f=F.find(x=>x.id===id),s=state[id];
+    try{await db.doc(COLL+'/'+id).set({id,number:f.n,title:f.t,verdict:s.v,comment:s.c,updated:Date.now()})}catch(e){saveFailed()}
+  },now?0:700);
+}
+function summary(){
+  return 'Paper theme review round 4 decisions\n'+F.map(f=>{const s=state[f.id],c=s.c.trim().replace(/\s*\n\s*/g,' ');
+    return f.n+'. '+f.t+' — '+(s.v?s.v.toUpperCase():'undecided')+(c?' — '+c:'')}).join('\n');
+}
+/* the clipboard API can be blocked in an embedded page; fall back to a selected text box */
+async function copyText(s){
+  try{await navigator.clipboard.writeText(s);return true}catch(e){}
+  const t=document.createElement('textarea');t.value=s;t.style.cssText='position:fixed;top:0;left:-9999px';document.body.appendChild(t);t.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  t.remove();return ok;
+}
+function setVision(v){
+  document.querySelectorAll('[data-vision]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vision===v)));
+  document.querySelectorAll('img.scene').forEach(i=>{const d=i.dataset;i.src='img/'+d.scene+'-'+d.side+'-'+v+'.png';i.alt=d.desc+', '+d.side+', '+VISION[v]});
+}
+function turn(ba){
+  const on=ba.classList.toggle('show-after');
+  ba.querySelector('[data-turn]').textContent=on?'Show before':'Show after';
+}
+function start(saved){
+  try{const l=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in l)if(state[k])state[k]=entry(l[k].v,l[k].c)}catch(e){}
+  if(saved)for(const k in saved)if(state[k])state[k]=entry(saved[k].v,saved[k].c);
+  paint();
+  const fit=()=>document.documentElement.style.setProperty('--top',$('top').offsetHeight+16+'px');fit();addEventListener('resize',fit);
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+    if(d.v){const s=state[d.id];s.v=s.v===d.v?'':d.v;paint();save(d.id,true)}
+    else if(d.vision)setVision(d.vision);
+    else if(d.turn)turn($('ba-'+d.turn));
+    else if(d.flip){
+      const ba=$('ba-'+d.flip),t=ba.querySelector('[data-turn]'),on=ba.classList.toggle('flip');
+      ba.classList.remove('show-after');b.setAttribute('aria-pressed',String(on));t.hidden=!on;t.textContent='Show after';
+      $('fl-'+d.flip).textContent=on?'Click the picture to switch, or hold to peek':'';
+    }
+  });
+  /* click switches; a press longer than 300 ms, or one the browser turns into a scroll, switches back */
+  let press=null;
+  document.addEventListener('pointerdown',e=>{
+    const st=e.button===0&&e.target.closest('.ba.flip .stage');if(!st)return;
+    press={ba:st.closest('.ba'),at:Date.now()};turn(press.ba);
+  });
+  const lift=e=>{if(!press)return;const p=press;press=null;if(e.type==='pointercancel'||Date.now()-p.at>300)turn(p.ba)};
+  addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
+  document.addEventListener('input',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&t.dataset.id){state[t.dataset.id].c=t.value;save(t.dataset.id)}});
+  $('copy').addEventListener('click',async()=>{
+    const b=$('copy');b.textContent=await copyText(summary())?'Copied':'Copy failed';
+    setTimeout(()=>b.textContent='Copy decisions',1600);
+  });
+  window.claude?.hot?.snapshot?.(()=>({round4:state}));
+  /* shared store, so the decisions can be read back; absent when the file is opened directly */
+  (async()=>{
+    try{
+      const store=await window.claude?.use?.('db');
+      if(!store)return;
+      const snap=await store.collection(COLL).get();
+      (snap.docs||[]).forEach(d=>{const x=d.data(),id=x&&x.id;if(id&&state[id]&&!touched.has(id))state[id]=entry(x.verdict,x.comment)});
+      db=store;paint();$('sync').textContent='Saved with this page';
+      touched.forEach(id=>save(id,true));
+    }catch(e){db=null}
+  })();
+}
+if(window.claude?.hot?.ready)window.claude.hot.ready(d=>start(d&&d.round4||null));else start(null);
+</script>
+</body>
+</html>

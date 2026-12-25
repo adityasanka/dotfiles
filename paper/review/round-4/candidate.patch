@@ -1,0 +1,211 @@
+diff --git a/ghostty/.config/ghostty/themes/Paper b/ghostty/.config/ghostty/themes/Paper
+index 42daa61..a4665ac 100644
+--- a/ghostty/.config/ghostty/themes/Paper
++++ b/ghostty/.config/ghostty/themes/Paper
+@@ -8,7 +8,7 @@ cursor-color = #222222
+ cursor-text = cell-background
+ 
+ # Selection tints the background and keeps each cell's own text colour.
+-selection-background = #C9D9F5
++selection-background = #CBDBF6
+ selection-foreground = cell-foreground
+ 
+ split-divider-color = #C6C6C0
+@@ -19,15 +19,15 @@ palette = 2=#006C4C
+ palette = 3=#7E5800
+ palette = 4=#2759BC
+ palette = 5=#8A4192
+-palette = 6=#056872
++palette = 6=#005770
+ palette = 7=#70706B
+ palette = 8=#5C5C58
+ palette = 9=#B81B00
+ palette = 10=#006C44
+-palette = 11=#8A5100
++palette = 11=#775200
+ palette = 12=#1654CF
+ palette = 13=#9330A3
+-palette = 14=#006877
++palette = 14=#005674
+ palette = 15=#FFFFFF
+ 
+ # 256-colour entries that are weak as text on paper (2.5 to 4.5:1 by default):
+diff --git a/nvim/.config/nvim/lua/paper/palette.lua b/nvim/.config/nvim/lua/paper/palette.lua
+index a26ae75..b97bbb6 100644
+--- a/nvim/.config/nvim/lua/paper/palette.lua
++++ b/nvim/.config/nvim/lua/paper/palette.lua
+@@ -6,15 +6,15 @@ return {
+ 	name = "Paper",
+ 	background = "#F6F6F3",
+ 	foreground = "#222222",
+-	selection = "#C9D9F5",
++	selection = "#CBDBF6",
+ 	cursorline = "#ECECE8",
+ 	-- ANSI 0 to 15 (so ansi[1] is ANSI 0)
+ 	-- stylua: ignore
+ 	ansi = {
+ 		"#222222", "#8A1A0A", "#006C4C", "#7E5800",
+-		"#2759BC", "#8A4192", "#056872", "#70706B",
+-		"#5C5C58", "#B81B00", "#006C44", "#8A5100",
+-		"#1654CF", "#9330A3", "#006877", "#FFFFFF",
++		"#2759BC", "#8A4192", "#005770", "#70706B",
++		"#5C5C58", "#B81B00", "#006C44", "#775200",
++		"#1654CF", "#9330A3", "#005674", "#FFFFFF",
+ 	},
+ 	-- ANSI number of each named colour
+ 	-- stylua: ignore
+@@ -23,10 +23,10 @@ return {
+ 		blue = 4, purple = 5, teal = 6, grey = 8,
+ 	},
+ 	surfaces = {
+-		diff_add = "#D8E5DF",
++		diff_add = "#D9F0E5",
+ 		diff_change = "#DDE3EC",
+-		diff_delete = "#EDDFD8",
+-		diff_text = "#BCCAE4",
++		diff_delete = "#EDD9CF",
++		diff_text = "#C6DAFF",
+ 		search = "#DED6C2",
+ 		ghost = "#8C8C87",
+ 		pale = "#C6C6C0",
+diff --git a/paper/check_palette.py b/paper/check_palette.py
+index 9dcfe0b..5a0f749 100755
+--- a/paper/check_palette.py
++++ b/paper/check_palette.py
+@@ -16,10 +16,20 @@ MIN_ACCENT = 4.5     # ANSI 1-6, 9-14 and grey 8 on background (WCAG AA)
+ # so the hard floor is "not the same colour"; the pair that carries meaning on
+ # its own (red against green: diffs, pass and fail) gets a real margin, and
+ # any other pair closer than CVD_WARN is printed as a warning without failing.
+-MIN_CVD_DE = 0.01
++MIN_CVD_DE = 0.04
+ MIN_CVD_RED_GREEN = 0.08
+-CVD_WARN = 0.04
+ RED_GREEN = {(1, 2), (9, 10)}
++# Two colours of text must also be told apart with full colour vision; grey
++# counts, because comments sit beside every accent.
++MIN_PAIR_DE = 0.09
++# Tints that mark a line's state are large areas, so a smaller step shows.
++MIN_TINT_DE = 0.025
++STATE_TINTS = ("diff_add", "diff_change", "diff_delete")
++# Syntax colours stay on top of these, so each must leave them AA contrast.
++UNDER_SYNTAX = STATE_TINTS + ("diff_text",)
++# Ghostty redraws text under this ratio in black or white (minimum-contrast).
++# Black on an accent background has to fall under it, or it stays unreadable.
++GUARD = 2.5
+ ACCENTS = (1, 2, 3, 4, 5, 6)
+ BRIGHT = (9, 10, 11, 12, 13, 14)
+ 
+@@ -72,6 +82,11 @@ def simulate(hex_colour, kind):
+             for row in CVD[kind]]
+ 
+ 
++def distance(a, b):
++    la, lb = oklab(linear(a)), oklab(linear(b))
++    return sum((x - y) ** 2 for x, y in zip(la, lb)) ** 0.5
++
++
+ def cvd_distance(a, b, kind):
+     la, lb = oklab(simulate(a, kind)), oklab(simulate(b, kind))
+     return sum((x - y) ** 2 for x, y in zip(la, lb)) ** 0.5
+@@ -111,12 +126,39 @@ def check(palette, warnings=None):
+             for kind in CVD:
+                 d = cvd_distance(ansi[i], ansi[j], kind)
+                 minimum = MIN_CVD_RED_GREEN if (i, j) in RED_GREEN else MIN_CVD_DE
+-                line = (f"ansi {i} {ansi[i]} vs ansi {j} {ansi[j]} under {kind}: "
+-                        f"expected OKLab distance >= {{}}, actual {d:.3f}")
+                 if d < minimum:
+-                    failures.append(line.format(minimum))
+-                elif d < CVD_WARN:
+-                    warnings.append(line.format(CVD_WARN))
++                    failures.append(
++                        f"ansi {i} {ansi[i]} vs ansi {j} {ansi[j]} under {kind}: "
++                        f"expected OKLab distance >= {minimum}, actual {d:.3f}")
++    for i, j in itertools.combinations(ACCENTS + (8,), 2):
++        d = distance(ansi[i], ansi[j])
++        if d < MIN_PAIR_DE:
++            failures.append(
++                f"ansi {i} {ansi[i]} vs ansi {j} {ansi[j]}: "
++                f"expected OKLab distance >= {MIN_PAIR_DE}, actual {d:.3f}")
++    surfaces = dict(palette.get("surfaces", {}), selection=palette.get("selection"))
++    for name in UNDER_SYNTAX + ("selection",):
++        if not surfaces.get(name):
++            continue
++        for i in ACCENTS:
++            ratio = contrast(ansi[i], surfaces[name])
++            if ratio < MIN_ACCENT:
++                failures.append(
++                    f"ansi {i} {ansi[i]} on {name} {surfaces[name]}: "
++                    f"expected contrast >= {MIN_ACCENT}:1, actual {ratio:.2f}:1")
++    for a, b in itertools.combinations([n for n in STATE_TINTS if surfaces.get(n)], 2):
++        worst = min([distance(surfaces[a], surfaces[b])] + [
++            cvd_distance(surfaces[a], surfaces[b], kind) for kind in CVD])
++        if worst < MIN_TINT_DE:
++            failures.append(
++                f"{a} {surfaces[a]} vs {b} {surfaces[b]}, any colour vision: "
++                f"expected OKLab distance >= {MIN_TINT_DE}, actual {worst:.3f}")
++    for i in ACCENTS + BRIGHT + (8,):
++        ratio = contrast(ansi[0], ansi[i])
++        if ratio >= GUARD:
++            failures.append(
++                f"ansi 0 {ansi[0]} on ansi {i} {ansi[i]}: expected contrast "
++                f"< {GUARD}:1 so Ghostty redraws it, actual {ratio:.2f}:1")
+     return failures
+ 
+ 
+diff --git a/paper/palette.json b/paper/palette.json
+index f30f7c7..fbaf557 100644
+--- a/paper/palette.json
++++ b/paper/palette.json
+@@ -2,23 +2,23 @@
+   "name": "Paper",
+   "background": "#F6F6F3",
+   "foreground": "#222222",
+-  "selection": "#C9D9F5",
++  "selection": "#CBDBF6",
+   "cursorline": "#ECECE8",
+   "ansi": [
+     "#222222", "#8A1A0A", "#006C4C", "#7E5800",
+-    "#2759BC", "#8A4192", "#056872", "#70706B",
+-    "#5C5C58", "#B81B00", "#006C44", "#8A5100",
+-    "#1654CF", "#9330A3", "#006877", "#FFFFFF"
++    "#2759BC", "#8A4192", "#005770", "#70706B",
++    "#5C5C58", "#B81B00", "#006C44", "#775200",
++    "#1654CF", "#9330A3", "#005674", "#FFFFFF"
+   ],
+   "names": {
+     "ink": 0, "red": 1, "green": 2, "ochre": 3,
+     "blue": 4, "purple": 5, "teal": 6, "grey": 8
+   },
+   "surfaces": {
+-    "diff_add": "#D8E5DF",
++    "diff_add": "#D9F0E5",
+     "diff_change": "#DDE3EC",
+-    "diff_delete": "#EDDFD8",
+-    "diff_text": "#BCCAE4",
++    "diff_delete": "#EDD9CF",
++    "diff_text": "#C6DAFF",
+     "search": "#DED6C2",
+     "ghost": "#8C8C87",
+     "pale": "#C6C6C0",
+diff --git a/tmux/.config/tmux/tmux.conf b/tmux/.config/tmux/tmux.conf
+index 019c136..d38b3f3 100644
+--- a/tmux/.config/tmux/tmux.conf
++++ b/tmux/.config/tmux/tmux.conf
+@@ -64,7 +64,7 @@ bind r source-file ~/.config/tmux/tmux.conf \; display-message "Config reloaded"
+ # paper/verify_tmux.py fails if they drift. Everything below refers to them.
+ set -g @paper_paper "#F6F6F3"
+ set -g @paper_ink "#222222"
+-set -g @paper_selection "#C9D9F5"
++set -g @paper_selection "#CBDBF6"
+ set -g @paper_cursorline "#ECECE8"
+ set -g @paper_search "#DED6C2"
+ set -g @paper_red "#8A1A0A"
+@@ -72,7 +72,7 @@ set -g @paper_green "#006C4C"
+ set -g @paper_ochre "#7E5800"
+ set -g @paper_blue "#2759BC"
+ set -g @paper_purple "#8A4192"
+-set -g @paper_teal "#056872"
++set -g @paper_teal "#005770"
+ set -g @paper_grey "#5C5C58"
+ set -g @paper_pale "#C6C6C0"
+ set -g @paper_float "#FFFFFF"
