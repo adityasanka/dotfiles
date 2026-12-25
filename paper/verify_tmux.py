@@ -34,7 +34,7 @@ STYLING = re.compile(r"""^(
   | window(-active)?-style
   | display-panes-(colour|active-colour|border-style) | clock-mode-colour
   | mode-style | copy-mode-[\w-]+-style
-  | tree-mode-(selection|border)-style | switch-mode-match-style
+  | tree-mode-(selection|border|preview)-style | switch-mode-match-style
   | message-(command-)?style | prompt-(command-)?cursor-colour
   | menu-(style|selected-style|border-style|border-lines)
   | popup-(style|border-style|border-lines)
@@ -345,6 +345,10 @@ def check_options(paper, c):
         "popup-border-style": on(c["pale"], c["float"]),
         "popup-style": on(c["ink"], c["float"]),
     }
+    # The preview style picks a colour by what it labels, so take its text.
+    preview = paper.out("show-options", "-gwv", "tree-mode-preview-style")
+    expect("tree-mode-preview-style colours", ["blue", "grey"],
+           re.findall(r"@paper_(\w+)", preview))
     for name, value in table.items():
         # E: expands the @paper_ references the option is written with.
         expect(name, value, paper.fmt(f"#{{E:{name}}}"))
@@ -396,16 +400,63 @@ def check_window_names(paper):
             paper.out("kill-window", "-t", w)
 
 
-def check_rendered(paper, c):
-    # A second tmux is the terminal; the client under test runs inside it.
-    screen = Server("terminal", "/dev/null")
-    screen.out("new-session", "-d", "-x", str(WIDTH), "-y", str(HEIGHT),
+def terminal(name, inner, width=WIDTH):
+    """A second tmux that is the terminal, with a client of inner in it."""
+    screen = Server(name, "/dev/null")
+    screen.out("new-session", "-d", "-x", str(width), "-y", str(HEIGHT),
                "-s", "screen", "cat")
     screen.out("set-option", "-g", "status", "off")
     screen.out("set-option", "-s", "escape-time", "0")
     screen.out("respawn-pane", "-k", "-t", "screen:",
-               f"TMUX= TERM=xterm-256color exec tmux -L {paper.name} "
+               f"TMUX= TERM=xterm-256color exec tmux -L {inner.name} "
                "attach-session -t wiki")
+    return screen
+
+
+def resize(screen, width):
+    screen.out("resize-window", "-t", "screen:", "-x", str(width),
+               "-y", str(HEIGHT))
+
+
+def justify(server, expected, session="wiki"):
+    """status-justify in force for a session, given time to become expected."""
+    return wait(lambda: server.out("show-options", "-A", "-v", "-t", session,
+                                   "status-justify"),
+                lambda value: value == expected)
+
+
+def check_hooks():
+    """Each hook on its own moves the window list when a client is narrow."""
+    hooks = ("client-resized", "client-attached", "client-session-changed")
+    for number, hook in enumerate(hooks):
+        inner = Server(f"hook{number}", CONF)
+        for session in ("wiki", "other"):
+            inner.out("new-session", "-d", "-x", str(WIDTH), "-y", str(HEIGHT),
+                      "-s", session, "cat")
+        for other in hooks:
+            if other != hook:
+                inner.out("set-hook", "-gu", other)
+        attached = hook == "client-attached"
+        screen = terminal(f"hookterm{number}", inner, 80 if attached else WIDTH)
+        expect(f"client width with only {hook}", "80" if attached else str(WIDTH),
+               wait(lambda: inner.out("list-clients", "-F", "#{client_width}"),
+                    bool))
+        session = "wiki"
+        if not attached:
+            resize(screen, 80)
+            wait(lambda: inner.out("list-clients", "-F", "#{client_width}"),
+                 lambda w: w == "80")
+        if hook == "client-session-changed":
+            session = "other"
+            inner.out("switch-client", "-t", "other")
+        expect(f"status-justify at 80 columns from {hook} alone", "centre",
+               justify(inner, "centre", session))
+        screen.out("kill-server")
+        inner.out("kill-server")
+
+
+def check_rendered(paper, c):
+    screen = terminal("terminal", paper)
 
     def capture():
         raw = screen.out("capture-pane", "-e", "-p", "-N", "-t", "screen:")
@@ -426,15 +477,23 @@ def check_rendered(paper, c):
     name = f" {GLYPH}  wiki "
     windows = " 1: shell   2: nvim   3: claude "
 
-    def expect_line(what, r, words="", listed=windows):
-        def drawn_at(t):
-            right = time.strftime(" %I:%M %p, %d-%m-%Y ", time.localtime(t))
-            line = (name + words).ljust((WIDTH - len(listed)) // 2) + listed
-            return line.ljust(WIDTH - len(right)) + right
-        # The bar redraws every 10 seconds, so its clock can be that far behind.
-        now = time.time()
-        possible = [drawn_at(now), drawn_at(now - 12)]
-        line = text(r)
+    def bar_lines(words="", listed=windows, width=WIDTH):
+        """The bar as it may be now: it redraws every 10 seconds, so its clock
+        can be that far behind."""
+        narrow = width < 120
+        possible = []
+        for t in (time.time(), time.time() - 12):
+            right = time.strftime(" %I:%M %p " if narrow else
+                                  " %I:%M %p, %d-%m-%Y ", time.localtime(t))
+            left = name + words
+            middle = (len(left) + width - len(right)) // 2 - len(listed) // 2 \
+                if narrow else (width - len(listed)) // 2
+            line = left.ljust(middle) + listed
+            possible.append(line.ljust(width - len(right)) + right)
+        return possible
+
+    def expect_line(what, r, words="", listed=windows, width=WIDTH):
+        possible, line = bar_lines(words, listed, width), text(r)
         expect(what, line if line in possible else possible[0], line)
         expect(f"{what}, backgrounds", {c["paper"]}, {x.bg for x in r})
 
@@ -587,6 +646,90 @@ def check_rendered(paper, c):
     for number in range(9, 3, -1):  # highest first: windows are renumbered
         paper.out("kill-window", "-t", f"wiki:{number}")
 
+    # A window with a long name: cut to 20 characters at full width. Below 120
+    # columns names are cut to 10, the date goes, and the list is centred
+    # between the two sides, so that it covers neither them nor the words.
+    long = "a-directory-name-of-32-character"
+    expect("length of the long window name", 32, len(long))
+    paper.out("new-window", "-d", "-t", "wiki:4", "-n", long, "cat")
+    cut = windows + f"  4: {long[:20]}… "
+    short = windows + f"  4: {long[:10]}… "
+
+    def expect_narrow(what, width, r, word=""):
+        expect_line(what, r, f"  {word} " if word else "", short, width)
+        # Each part again by itself, so that a failure names what is lost.
+        line = text(r)
+        for part, pattern in (("session name", re.escape(name)),
+                              ("time", r" \d\d:\d\d [AP]M $"),
+                              (f"word {word}", re.escape(word))):
+            expect(f"{what}, {part} drawn", True,
+                   bool(re.search(pattern, line)))
+        expect(f"{what}, date", None, re.search(r"\d-\d\d-\d", line))
+        if word:
+            expect_run(f"{what}, look", r, f" {word} ", words[word][0])
+
+    words = {
+        "^A": (current, lambda: keys("C-a"), lambda: keys("Escape")),
+        "COPY": (style(c["ochre"], c["paper"], True),
+                 lambda: paper.out("copy-mode", "-t", "wiki:1.1"),
+                 lambda: paper.out("send-keys", "-t", "wiki:1.1", "-X",
+                                   "cancel")),
+        "ZOOM": (style(c["purple"], c["paper"], True),
+                 lambda: paper.out("resize-pane", "-Z", "-t", "wiki:1.1"),
+                 lambda: paper.out("resize-pane", "-Z", "-t", "wiki:1.1")),
+        "SYNC": (style(c["red"], c["paper"], True),
+                 lambda: paper.out("set-option", "-w", "-t", "wiki:1",
+                                   "synchronize-panes", "on"),
+                 lambda: paper.out("set-option", "-w", "-t", "wiki:1", "-u",
+                                   "synchronize-panes")),
+    }
+
+    def at_width(width):
+        """Resize the terminal; the bar once the client has followed."""
+        resize(screen, width)
+        wanted = "absolute-centre" if width >= 120 else "centre"
+        expect(f"status-justify at {width} columns", wanted,
+               justify(paper, wanted))
+        listed = cut if width >= 120 else short
+        return bar_until(lambda t: t in bar_lines("", listed, width))
+
+    def expect_long_active(width, listed):
+        """The long name is cut the same way in the current window's format."""
+        label = listed[listed.index(" 4: "):]
+        paper.out("select-window", "-t", "wiki:4")
+        r = wait(bar, lambda r: look(r[text(r).find(label):][:len(label)])
+                 == current)
+        what = f"long window name at {width} columns once selected"
+        expect_line(what, r, listed=listed, width=width)
+        expect_run(what, r, label, current)
+        paper.out("select-window", "-t", "wiki:1")
+        wait(bar, lambda r: look(r[text(r).find(label):][:len(label)])
+             == other)
+
+    r = bar_until(lambda t: cut in t)
+    expect_line("status line with a long window name", r, listed=cut)
+    expect_long_active(WIDTH, cut)
+    paper.out("split-window", "-h", "-t", "wiki:1", "cat")
+    paper.out("select-pane", "-t", "wiki:1.1")
+    for width in (100, 80):
+        expect_narrow(f"status line at {width} columns", width,
+                      at_width(width))
+        expect_long_active(width, short)
+        for word, (_, enter, leave) in words.items():
+            enter()
+            r = bar_until(lambda t: word in t)
+            expect_narrow(f"status line at {width} columns with {word}",
+                          width, r, word)
+            leave()
+            bar_until(lambda t: word not in t)
+    # The layout changes at 120 columns exactly.
+    expect_narrow("status line at 119 columns", 119, at_width(119))
+    expect_line("status line at 120 columns", at_width(120), listed=cut,
+                width=120)
+    expect_line("status line back at full width", at_width(WIDTH), listed=cut)
+    paper.out("kill-pane", "-t", "wiki:1.2")
+    paper.out("kill-window", "-t", "wiki:4")
+
     # Copy mode: selection, position counter, matches.
     paper.out("respawn-pane", "-k", "-t", "wiki:1.1",
               "printf 'alpha beta\\nalpha beta\\n'; exec cat")
@@ -625,7 +768,30 @@ def check_rendered(paper, c):
     row, lines = wait(tree, lambda t: look(t[0]) == picked)
     expect_run("tree mode selected row", row, "wiki: 3 windows", picked)
     expect("tree mode border look", f"{c['pale']} on None", lines)
+
+    # Labels in the preview: the active window, then the active pane, is blue.
+    active, idle = f"{c['blue']} on None bold", f"{c['grey']} on None bold"
+
+    def labels(what, wanted):
+        def drawn():
+            found = {}
+            for r in capture()[1:]:
+                for label in wanted:
+                    at = text(r).find(f"│ {label} │")
+                    if at >= 0:
+                        found[label] = look(r[at + 2:at + 2 + len(label)])
+            return found
+        expect(f"tree mode {what} labels", wanted,
+               wait(drawn, lambda found: found == wanted))
+    labels("window", {"1:shell": active, "2:nvim": idle, "3:claude": idle})
     paper.out("send-keys", "-t", "wiki:1.1", "q")
+    paper.out("split-window", "-h", "-t", "wiki:1", "cat")
+    for number, title in enumerate(("one", "two"), 1):
+        paper.out("select-pane", "-t", f"wiki:1.{number}", "-T", title)
+    paper.out("choose-tree", "-w", "-t", "wiki:1.2")
+    labels("pane", {"1:one": idle, "2:two": active})
+    paper.out("send-keys", "-t", "wiki:1.2", "q")
+    paper.out("kill-pane", "-t", "wiki:1.2")
     expect("mode of the pane after the tree", "",
            wait(lambda: paper.fmt("#{pane_mode}", "wiki:1.1"),
                 lambda m: not m))
@@ -720,6 +886,7 @@ def main():
     check_unchanged(paper)
     check_window_names(paper)
     check_rendered(paper, colours)
+    check_hooks()
 
 
 if __name__ == "__main__":
