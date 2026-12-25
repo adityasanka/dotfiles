@@ -30,6 +30,8 @@ return {
 
 			-- Diagnostic signs in the gutter, the same letters as in the statusline
 			vim.diagnostic.config({
+				-- an error hides a hint on the same line, not the other way round
+				severity_sort = true,
 				signs = {
 					text = {
 						[vim.diagnostic.severity.ERROR] = "E",

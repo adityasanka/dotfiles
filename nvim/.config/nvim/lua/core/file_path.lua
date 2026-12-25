@@ -76,6 +76,9 @@ function M.of(buf)
 	local directory = name:match("^oil://(/.*)$")
 	if directory then
 		return vim.fn.fnamemodify(directory, ":~")
+	elseif vim.bo[buf].filetype:find("^Diffview") then
+		-- its panels: DiffviewFiles and DiffviewFileHistory
+		return "Diff"
 	elseif buftype == "terminal" then
 		return "terminal"
 	elseif buftype == "quickfix" then

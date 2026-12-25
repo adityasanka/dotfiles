@@ -25,7 +25,10 @@ return {
 
 		telescope.setup({
 			defaults = {
-				path_display = { "smart" },
+				-- a long path is cut on the right, so the name goes first
+				path_display = { "filename_first" },
+				-- the path of the file as the title of its preview
+				dynamic_preview_title = true,
 				-- the prompt at the top, the best match right under it
 				layout_config = { prompt_position = "top" },
 				sorting_strategy = "ascending",

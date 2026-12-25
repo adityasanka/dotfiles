@@ -35,9 +35,10 @@ function M.get(c)
 		VertSplit = { link = "WinSeparator" },
 		-- blank through fillchars; this covers a window that sets its own
 		EndOfBuffer = { fg = c.paper },
-		NonText = { fg = c.pale },
-		Whitespace = { fg = c.pale },
-		SpecialKey = { fg = c.pale },
+		-- not pale: Ghostty would lift that to black, see its minimum-contrast
+		NonText = { fg = c.ghost },
+		Whitespace = { fg = c.ghost },
+		SpecialKey = { fg = c.ghost },
 		Conceal = { fg = c.grey },
 		Dimmed = { fg = c.ghost },
 

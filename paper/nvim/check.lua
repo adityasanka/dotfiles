@@ -39,6 +39,9 @@ for name, color in pairs(palette.surfaces) do
 	c[name] = color
 end
 
+-- 'autochdir' is on, so later on the current directory is another one
+local WORK = vim.fn.getcwd()
+
 local function hex(number)
 	return number and ("#%06X"):format(number)
 end
@@ -120,6 +123,79 @@ local function check_terminal_colours()
 end
 
 ------------------------------------------
+-- contrast
+------------------------------------------
+local function luminance(color)
+	local sum = 0
+	for i, weight in ipairs({ 0.2126, 0.7152, 0.0722 }) do
+		local v = tonumber(color:sub(2 * i, 2 * i + 1), 16) / 255
+		sum = sum + weight * (v <= 0.04045 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4)
+	end
+	return sum
+end
+
+local function contrast(a, b)
+	a, b = luminance(a), luminance(b)
+	return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05)
+end
+
+-- Ghostty's minimum-contrast: text below it is drawn in black or white
+local MIN_CONTRAST = 2.5
+
+-- Groups that colour no text. A group that links to one of these is exempt too.
+local NOT_TEXT = {
+	-- lines
+	"WinSeparator",
+	"FloatBorder",
+	"PmenuBorder",
+	"TelescopeBorder",
+	"BlinkCmpMenuBorder",
+	"BlinkCmpDocBorder",
+	"BlinkCmpDocSeparator",
+	"BlinkCmpSignatureHelpBorder",
+	"WhichKeyBorder",
+	-- the hatching of filler lines in a diff
+	"DiffviewDiffDelete",
+	"DiffviewDiffDeleteDim",
+	-- invisible on purpose
+	"EndOfBuffer",
+	"ZenBg",
+	"Ignore",
+	"@markup.heading.1.delimiter.vimdoc",
+	"@markup.heading.2.delimiter.vimdoc",
+}
+
+--- Every group with a foreground, on its own background, or on the page and the
+--- cursor line if it has none.
+local function check_text_contrast()
+	local function target(name)
+		local link = vim.api.nvim_get_hl(0, { name = name }).link
+		return link and target(link) or name
+	end
+	for _, name in ipairs(vim.fn.getcompletion("", "highlight")) do
+		-- the same groups that check_no_stray_colours leaves out
+		local skipped = name:find("^RedrawDebug") or name:find("^Nvim") or name:find("^DevIcon")
+		local hl = group(name)
+		if hl.fg and not skipped and not vim.list_contains(NOT_TEXT, target(name)) then
+			for _, background in ipairs(hl.bg and { hl.bg } or { c.paper, c.cursorline }) do
+				local ratio = contrast(hl.fg, background)
+				if ratio < MIN_CONTRAST then
+					say(
+						("FAIL %s contrast: expected at least %.1f:1, actual %.2f:1 (%s on %s)"):format(
+							name,
+							MIN_CONTRAST,
+							ratio,
+							hl.fg,
+							background
+						)
+					)
+				end
+			end
+		end
+	end
+end
+
+------------------------------------------
 -- highlight groups
 ------------------------------------------
 local function check_editor_groups()
@@ -130,8 +206,9 @@ local function check_editor_groups()
 			CursorLineNr = { fg = c.ink, bold = true },
 			LineNr = { fg = c.grey },
 			WinSeparator = { fg = c.pale },
-			NonText = { fg = c.pale },
-			Whitespace = { fg = c.pale },
+			NonText = { fg = c.ghost },
+			Whitespace = { fg = c.ghost },
+			SpecialKey = { fg = c.ghost },
 			EndOfBuffer = { fg = c.paper },
 			Visual = { bg = c.selection },
 			Search = { fg = c.ink, bg = c.search },
@@ -747,9 +824,9 @@ local function check_statusline()
 	local row = redraw_statusline()
 
 	local text, styles = drawn_row(row)
-	local expected_left = " NORMAL  pkg/lint/100%.txt [+]  E1 W2 I1 H1 "
+	local expected_left = " NORMAL   pkg/lint/100%.txt [+]  E1 W2 I1 H1 "
 	expect("statusline left side", expected_left, text:sub(1, #expected_left))
-	expect("statusline right side", "\u{f418} main  1:1  Top ", text:match("\u{f418}.*$"))
+	expect("statusline right side", "\u{f418} main        1:1  Top ", text:match("\u{f418}.*$"))
 	local backgrounds = {}
 	for _, cell in ipairs(styles) do
 		backgrounds[cell.bg] = true
@@ -772,7 +849,7 @@ local function check_statusline()
 	vim.bo.readonly = true
 	row = redraw_statusline()
 	text = drawn_row(row)
-	expected_left = " NORMAL  pkg/lint/100%.txt [RO]  W1  "
+	expected_left = " NORMAL   pkg/lint/100%.txt [RO]  W1  "
 	expect("statusline with one warning", expected_left, text:sub(1, #expected_left))
 	expect_drawn("statusline read-only mark", row, "[RO]", quiet)
 	vim.bo.readonly = false
@@ -804,7 +881,7 @@ local function check_statusline()
 	}) do
 		vim.o.columns = columns
 		text = drawn_row(redraw_statusline())
-		expected_left = " NORMAL  " .. path
+		expected_left = " NORMAL   " .. path
 		expect(("statusline in %d columns"):format(columns), expected_left, text:sub(1, #expected_left))
 		expect(("statusline branch in %d columns"):format(columns), columns >= 100, text:find("\u{f418}") ~= nil)
 	end
@@ -820,7 +897,7 @@ local function check_statusline()
 		expect("statusline with " .. command .. " mode", "NORMAL", drawn_row(redraw_statusline()):match("^ (%u+) "))
 		vim.cmd("silent! only")
 	end
-	vim.cmd.edit("sample.go")
+	vim.cmd.edit(WORK .. "/sample.go")
 end
 
 local function check_file_path()
@@ -877,7 +954,8 @@ local function check_splits()
 		end
 		return count
 	end
-	vim.cmd("windo normal! gg")
+	-- the second line, because the first one wraps
+	vim.cmd("windo normal! 2G")
 	vim.wait(50)
 	vim.cmd("redraw!")
 	expect(
@@ -943,6 +1021,257 @@ local function check_splits()
 end
 
 ------------------------------------------
+-- statusline that stays put
+------------------------------------------
+--- The statusline of the current window as text.
+local function statusline_text()
+	require("lualine").refresh({ force = true })
+	local line = vim.o.statusline
+	return vim.api.nvim_eval_statusline(line, { winid = vim.api.nvim_get_current_win(), maxwidth = vim.o.columns }).str
+end
+
+local function check_modes()
+	vim.cmd("silent! only")
+	vim.cmd.edit(WORK .. "/sample.go")
+	-- the picker closed last leaves a pending insert behind
+	vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "tx", false)
+	vim.cmd("edit!")
+	-- a key that works in every mode and does not leave it
+	local seen
+	vim.keymap.set({ "n", "x", "o", "i", "c" }, "<F12>", function()
+		seen = { vim.api.nvim_get_mode().mode, statusline_text() }
+	end)
+	local function expect_mode(what, mode, keys, start)
+		seen = nil
+		vim.api.nvim_feedkeys(vim.keycode(keys), "mtx", false)
+		vim.wait(200, function()
+			return seen ~= nil
+		end)
+		expect("statusline in " .. what, { mode, start }, seen and { seen[1], seen[2]:sub(1, #start) } or "not drawn")
+	end
+	-- one blank, the mode in seven cells, one blank, then the path after another
+	expect_mode("normal mode", "n", "<F12>", " NORMAL   sample.go ")
+	expect_mode("insert mode", "i", "i<F12><Esc>", " INSERT   sample.go ")
+	expect_mode("visual mode", "v", "v<F12><Esc>", " VISUAL   sample.go ")
+	expect_mode("visual line mode", "V", "V<F12><Esc>", " V-LINE   sample.go ")
+	expect_mode("visual block mode", "\22", "<C-v><F12><Esc>", " V-BLOCK  sample.go ")
+	expect_mode("replace mode", "R", "R<F12><Esc>", " REPLACE  sample.go ")
+	expect_mode("command mode", "c", ":<F12><Esc>", " COMMAND  sample.go ")
+	expect_mode("operator-pending mode", "no", "d<F12><Esc>", " NORMAL   sample.go ")
+	vim.cmd("terminal")
+	-- terminal mode starts only once this script is done, so its name is given
+	local get_mode = vim.api.nvim_get_mode
+	vim.api.nvim_get_mode = function()
+		return { mode = "t", blocking = false }
+	end
+	local text = statusline_text()
+	vim.api.nvim_get_mode = get_mode
+	expect("statusline in terminal mode", " TERM     terminal ", text:sub(1, #" TERM     terminal "))
+	vim.cmd("bwipeout!")
+	vim.keymap.del({ "n", "x", "o", "i", "c" }, "<F12>")
+end
+
+local function check_position()
+	-- a long file with a long line, so that both numbers grow
+	vim.cmd("enew!")
+	local lines = {}
+	for i = 1, 20000 do
+		lines[i] = ("x"):rep(i == 12345 and 200 or 1)
+	end
+	vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+	local location = require("lualine").get_config().sections.lualine_z[1][1]
+	for position, expected in pairs({ ["1:1"] = "       1:1  Top ", ["12345:120"] = " 12345:120  61% " }) do
+		local row, col = position:match("(%d+):(%d+)")
+		vim.api.nvim_win_set_cursor(0, { tonumber(row), tonumber(col) - 1 })
+		expect("statusline position " .. position, expected, statusline_text():sub(-#expected))
+		expect("statusline position width " .. position, 9, vim.api.nvim_eval_statusline(location, {}).width)
+	end
+	vim.cmd("bwipeout!")
+
+	local function has_position()
+		local text = statusline_text()
+		return text:find("%d+:%d+") ~= nil or text:find("%d%d%% $") ~= nil or text:find("%u%l%l $") ~= nil
+	end
+	local function open(command)
+		vim.cmd(command)
+		vim.wait(50)
+	end
+	vim.cmd.edit(WORK .. "/sample.go")
+	expect("position in a file", true, has_position())
+	open("help")
+	expect("position in a help page", true, has_position())
+	open("only | enew | setlocal buftype=nofile")
+	expect("position in a nofile buffer", false, has_position())
+	open("terminal")
+	expect("position in a terminal", false, has_position())
+	open("bwipeout! | edit " .. vim.fn.fnameescape(WORK .. "/sample.go"))
+
+	-- the panel of a real diff
+	local repository = WORK .. "/diff"
+	vim.fn.mkdir(repository)
+	vim.fn.writefile({ "one" }, repository .. "/changed.txt")
+	for _, arguments in ipairs({
+		{ "init", "-q" },
+		{ "add", "." },
+		{ "-c", "user.name=paper", "-c", "user.email=paper@localhost", "commit", "-q", "-m", "one" },
+	}) do
+		vim.system(vim.list_extend({ "git", "-C", repository }, arguments)):wait()
+	end
+	vim.fn.writefile({ "two" }, repository .. "/changed.txt")
+	vim.cmd("DiffviewOpen -C" .. vim.fn.fnameescape(repository))
+	vim.wait(3000, function()
+		return vim.bo.filetype == "DiffviewFiles" and #vim.api.nvim_tabpage_list_wins(0) == 3
+	end)
+	vim.wait(200)
+	expect("diff panel", "DiffviewFiles", vim.bo.filetype)
+	expect("statusline of the diff panel", " NORMAL   Diff ", statusline_text():match("^ NORMAL%s+%S+ "))
+	expect("position in the diff panel", false, has_position())
+	local tabline = vim.api.nvim_eval_statusline(vim.o.tabline, { use_tabline = true, maxwidth = 160 }).str
+	expect("tab line with a diff", "1 sample.go   2 Diff", vim.trim(tabline))
+	vim.cmd("DiffviewClose")
+	vim.wait(100)
+end
+
+------------------------------------------
+-- diagnostics, search, picker, icons
+------------------------------------------
+local function check_severity_order()
+	vim.cmd("silent! only")
+	vim.cmd.edit(WORK .. "/sample.go")
+	local namespace = vim.api.nvim_create_namespace("paper_diagnostics")
+	local ERROR, HINT = vim.diagnostic.severity.ERROR, vim.diagnostic.severity.HINT
+	for order, severities in pairs({ ["error first"] = { ERROR, HINT }, ["hint first"] = { HINT, ERROR } }) do
+		vim.diagnostic.set(
+			namespace,
+			0,
+			vim.tbl_map(function(severity)
+				return { lnum = 0, col = 0, message = "a problem", severity = severity }
+			end, severities)
+		)
+		vim.cmd("normal! gg")
+		vim.cmd("redraw!")
+		local origin = vim.fn.screenpos(0, 1, 1).row - 1
+		local text, styles = drawn_row(origin, 0, 1)
+		expect("sign of an error and a hint, " .. order, { "E ", c.red }, { text, styles[1].fg })
+		vim.diagnostic.reset(namespace, 0)
+	end
+end
+
+local function check_search()
+	expect("hlsearch", true, vim.o.hlsearch)
+	vim.cmd("enew!")
+	vim.api.nvim_buf_set_lines(0, 0, -1, false, { "match one", "match two", "match three" })
+	vim.api.nvim_feedkeys(vim.keycode("gg/match<CR>"), "tx", false)
+	vim.cmd("redraw!")
+	local function styles_of_matches()
+		vim.cmd("redraw!")
+		return vim.tbl_map(function(row)
+			local position = vim.fn.screenpos(0, row, 1)
+			local _, styles = drawn_row(position.row - 1, position.col - 1, position.col - 1)
+			return style(styles[1])
+		end, { 1, 2, 3 })
+	end
+	local other = style({ fg = c.ink, bg = c.search })
+	-- the search starts after the cursor, so the second match is the current one
+	expect("search matches", { other, style({ fg = c.paper, bg = c.ochre }), other }, styles_of_matches())
+	vim.api.nvim_feedkeys(vim.keycode("<leader>nh"):gsub("<leader>", vim.g.mapleader), "mtx", false)
+	local plain = style({ fg = c.ink, bg = c.paper })
+	expect(
+		"search matches after <leader>nh",
+		{ plain, style({ fg = c.ink, bg = c.cursorline }), plain },
+		styles_of_matches()
+	)
+	vim.cmd("bwipeout!")
+end
+
+local function check_picker()
+	local directory = WORK .. "/picker/some/directory"
+	vim.fn.mkdir(directory, "p")
+	vim.fn.writefile({ "text" }, directory .. "/name.txt")
+	require("telescope.builtin").find_files({ cwd = WORK .. "/picker" })
+	local state = require("telescope.actions.state")
+	local picker = state.get_current_picker(vim.api.nvim_get_current_buf())
+	vim.wait(2000, function()
+		return state.get_selected_entry() ~= nil
+	end)
+	vim.wait(200)
+	local row = vim.api.nvim_buf_get_lines(picker.results_bufnr, 0, 1, false)[1]
+	expect("picker row", true, row:find(" name%.txt %.?/?some/directory$") ~= nil or row)
+	local border = vim.api.nvim_win_get_buf(picker.preview_border.win_id)
+	local title = vim.api.nvim_buf_get_lines(border, 0, 1, false)[1]:gsub("[─┌┐]", "")
+	expect("picker preview title", true, vim.trim(title):find("some/directory/name%.txt$") ~= nil or title)
+	require("telescope.actions").close(vim.api.nvim_get_current_buf())
+	vim.wait(50)
+end
+
+local function check_icon_gaps()
+	-- the icon, its own space, then the space between the columns
+	local blink = require("blink.cmp.config")
+	local draw = blink.completion.menu.draw
+	local item = { label = "name", kind = 3, source_id = "lsp", source_name = "LSP" }
+	local context = require("blink.cmp.completion.windows.render.context").new(draw, 1, item, {})
+	local icon = blink.appearance.kind_icons.Function
+	expect("completion icon", icon .. " ", draw.components.kind_icon.text(context))
+
+	-- a real popup, read where which-key waits for the next key
+	local rows
+	vim.cmd.edit(WORK .. "/sample.go")
+	local state = require("which-key.state")
+	local getchar = state.getchar
+	state.getchar = function()
+		vim.wait(200)
+		for _, win in ipairs(vim.api.nvim_list_wins()) do
+			local buf = vim.api.nvim_win_get_buf(win)
+			if vim.bo[buf].filetype == "wk" then
+				rows = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+			end
+		end
+		return true, vim.keycode("<Esc>")
+	end
+	require("which-key").show({ keys = "<leader>f" })
+	state.getchar = getchar
+	expect("which-key popup", true, rows ~= nil and rows:find("Find files in project", 1, true) ~= nil or show(rows))
+	-- after the arrow and one space comes the description
+	for before in (rows or ""):gmatch("➜([^\n]-)Find ") do
+		expect("which-key, between the arrow and the description", " ", before)
+	end
+end
+
+------------------------------------------
+-- tab line
+------------------------------------------
+local function check_tabline()
+	vim.cmd("silent! tabonly | silent! only")
+	vim.cmd.edit(WORK .. "/sample.go")
+	local function expect_tabline(what, expected, groups)
+		local options = { use_tabline = true, maxwidth = 160, highlights = true }
+		local drawn = vim.api.nvim_eval_statusline(vim.o.tabline, options)
+		expect("tab line, " .. what, expected, (drawn.str:gsub("%s+$", " ")))
+		local actual = {}
+		for _, part in ipairs(drawn.highlights) do
+			local name = part.groups and part.groups[#part.groups] or part.group
+			if name ~= actual[#actual] then
+				actual[#actual + 1] = name
+			end
+		end
+		expect("tab line groups, " .. what, groups, actual)
+	end
+	local SEL, TAB, FILL = "TabLineSel", "TabLine", "TabLineFill"
+	expect_tabline("one tab", " 1 sample.go ", { SEL, FILL })
+	vim.cmd("tabnew")
+	expect_tabline("two tabs", " 1 sample.go   2 [No Name] ", { TAB, FILL, SEL, FILL })
+	vim.cmd.tabedit(vim.fn.fnameescape(WORK .. "/repository/pkg/lint/100%.txt"))
+	expect_tabline("three tabs", " 1 sample.go   2 [No Name]   3 100%.txt ", { TAB, FILL, TAB, FILL, SEL, FILL })
+	vim.cmd("tabfirst")
+	expect_tabline("first of three", " 1 sample.go   2 [No Name]   3 100%.txt ", { SEL, FILL, TAB, FILL, TAB, FILL })
+	-- as drawn, up to the right edge: no X to close a tab
+	vim.cmd("redraw!")
+	local text = drawn_row(0)
+	expect("tab line as drawn", " 1 sample.go   2 [No Name]   3 100%.txt", (text:gsub("%s+$", "")))
+	vim.cmd("tabonly")
+end
+
+------------------------------------------
 -- startup
 ------------------------------------------
 local function check_messages(when)
@@ -955,15 +1284,6 @@ local function check_messages(when)
 		expect(when .. " v:errmsg", "", vim.v.errmsg)
 	end
 	vim.v.errmsg = ""
-end
-
-local function luminance(color)
-	local sum = 0
-	for i, weight in ipairs({ 0.2126, 0.7152, 0.0722 }) do
-		local v = tonumber(color:sub(2 * i, 2 * i + 1), 16) / 255
-		sum = sum + weight * (v <= 0.04045 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4)
-	end
-	return sum
 end
 
 local function run()
@@ -995,6 +1315,7 @@ local function run()
 		check_plugin_groups()
 		check_palette_module()
 		check_no_stray_colours()
+		check_text_contrast()
 		check_statusline_theme()
 	end
 
@@ -1008,12 +1329,11 @@ local function run()
 		check_syntax_groups()
 		check_interface_groups()
 		check_terminal_colours()
-		local a, b = luminance(c.selection), luminance(c.grey)
 		say(
 			("INFO comment grey %s on selection %s: contrast %.2f:1 (AA text is 4.5:1)"):format(
 				c.grey,
 				c.selection,
-				(a + 0.05) / (b + 0.05)
+				contrast(c.grey, c.selection)
 			)
 		)
 	end
@@ -1023,7 +1343,15 @@ local function run()
 		check_splits()
 		check_plugin_groups()
 		check_borders()
+		check_modes()
+		check_position()
+		check_severity_order()
+		check_search()
+		check_picker()
+		check_icon_gaps()
+		check_tabline()
 		check_no_stray_colours()
+		check_text_contrast()
 		vim.wait(200)
 		check_messages("opening files")
 	end

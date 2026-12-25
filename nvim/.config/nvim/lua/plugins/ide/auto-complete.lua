@@ -41,6 +41,9 @@ return {
 				return is_cmp_enabled
 			end,
 
+			-- the icons are two cells wide, so they need a space of their own
+			appearance = { nerd_font_variant = "normal" },
+
 			completion = {
 				accept = {
 					auto_brackets = { enabled = true },

@@ -11,9 +11,12 @@ This file provides guidance to Claude Code when working with this Neovim configu
 ├── colors/paper.lua            # Paper colourscheme (light only), loads lua/paper/
 └── lua/
     ├── core/
-    │   ├── init.lua            # Loads options and keymaps
+    │   ├── init.lua            # Loads the modules below
+    │   ├── file_path.lua       # Path of a buffer as the statusline shows it, shortened to fit
     │   ├── keymaps.lua         # Global keybindings (leader = Space)
-    │   └── options.lua         # Editor settings (4-space indent, relative lines, system clipboard)
+    │   ├── options.lua         # Editor settings (4-space indent, relative lines, system clipboard)
+    │   ├── tabline.lua         # Tab labels: number and file name
+    │   └── windows.lua         # File name above each split, cursor line in the focused one only
     ├── paper/                  # Colourscheme: palette.lua (all hex values), groups.lua, plugins.lua
     ├── lualine/themes/paper.lua # Statusline theme
     └── plugins/

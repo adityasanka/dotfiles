@@ -55,9 +55,9 @@ opt.ignorecase = true
 -- ... but not it begins with upper case
 opt.smartcase = true
 
+-- keep all matches highlighted, <leader>nh clears them
+opt.hlsearch = true
 -- shows the match while typing
-opt.hlsearch = false
--- highlight found searches
 opt.incsearch = true
 
 ------------------------------------------

@@ -26,7 +26,7 @@ return {
 			local budget = math.max(24, math.floor(vim.o.columns * 0.4))
 			local directory, name = file_path.shorten(path, budget)
 			-- cut the name only where it cannot fit next to the mode and position
-			name = file_path.truncate(name, math.max(8, vim.o.columns - 28))
+			name = file_path.truncate(name, math.max(8, vim.o.columns - 31))
 
 			local bo, mark = vim.bo[buf], ""
 			if bo.modified and (bo.buftype == "" or bo.buftype == "acwrite") then
@@ -43,6 +43,16 @@ return {
 			)
 		end
 
+		-- padded, so that the path stays where it is when the mode changes
+		local function mode(name)
+			return ("%-7s"):format(({ ["O-PENDING"] = "NORMAL", TERMINAL = "TERM" })[name] or name)
+		end
+
+		-- a panel, a picker or a terminal has no position worth showing
+		local function has_position()
+			return vim.bo.buftype == "" or vim.bo.buftype == "help"
+		end
+
 		require("lualine").setup({
 			options = {
 				-- one flat strip: no separators and no blocks
@@ -52,7 +62,7 @@ return {
 				icons_enabled = true,
 			},
 			sections = {
-				lualine_a = { "mode" },
+				lualine_a = { { "mode", fmt = mode } },
 				lualine_b = {},
 				lualine_c = {
 					file,
@@ -92,7 +102,11 @@ return {
 						end,
 					},
 				},
-				lualine_z = { "%l:%c", "progress" },
+				lualine_z = {
+					-- wide enough for 12345:120, so that the branch stays put
+					{ "%9(%l:%c%)", cond = has_position },
+					{ "progress", cond = has_position },
+				},
 			},
 		})
 	end,
