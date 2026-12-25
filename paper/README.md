@@ -16,7 +16,7 @@ Each command prints one line per failed expectation (what, expected, actual) and
 
 | Command | Checks | Status |
 |---|---|---|
-| `paper/check_palette.py` | Ink on paper at least 7:1. ANSI 1 to 6, 9 to 14 and grey 8 at least 4.5:1 on paper. Accents told apart under simulated protanopia, deuteranopia and tritanopia. | here |
+| `paper/check_palette.py` | Ink on paper at least 7:1. ANSI 1 to 6, 9 to 14 and grey 8 at least 4.5:1 on paper. Accents and bright colours told apart under simulated protanopia, deuteranopia and tritanopia, and text colours with full colour vision. Accents readable on diff tints and the selection; diff tints told apart. | here |
 | `paper/verify_ghostty.py` | Ghostty's own validation and its resolved config, with `XDG_CONFIG_HOME` pointed at the checkout so the config and theme come from here. Also that fonts, keybinds, window size and option-as-alt match `master`. | here |
 | `paper/verify_nvim.sh` | Palette copy, highlight groups, syntax as drawn on a Go and a TypeScript file (with and without LSP semantic tokens), statusline, float borders, diagnostics, git signs, the groups of each plugin, stray colours outside the palette and startup messages, in a headless Neovim with an isolated config home. | here |
 | `paper/verify_prompt.py` | Every colour the starship prompt uses is at least 4.5:1 on paper, and htop is set to its Light Terminal scheme. | here |
@@ -28,7 +28,13 @@ Run everything with `paper/verify.sh`, or name the ones you want: `paper/verify.
 
 ### What the colour-vision check does and does not promise
 
-Six accents of near-equal lightness cannot all stay far apart for a dichromat. The check fails if any two accents collapse to the same colour (OKLab distance under 0.01), or if red and green, the pair that carries meaning on its own in diffs and test results, come closer than 0.08. Other pairs closer than 0.04 are printed as `WARN` lines and do not fail. On the current palette those are red against ochre under deuteranopia, and green and blue against teal under tritanopia. So never let one of those pairs be the only signal: pair the colour with a glyph, a word or a position.
+Six accents of near-equal lightness sit close together for a dichromat, so the check measures every pair under simulated protanopia, deuteranopia and tritanopia. It fails if any two accents, or any two bright colours, come closer than an OKLab distance of 0.04, or if red and green, the pair that carries meaning on its own in diffs and test results, come closer than 0.08. The three diff tints must stay 0.025 apart under every kind of vision. These are simulations of full dichromacy, not tests with people, and 0.04 is a small step: still pair a colour with a glyph, a word or a position where it carries meaning.
+
+### What else the palette check holds
+
+- Any two text colours, grey 8 included, are at least 0.09 apart with full colour vision.
+- Every accent keeps 4.5:1 on the diff tints, the changed-text tint and the selection.
+- Black on every accent, bright colour and grey 8 stays under 2.5:1, so Ghostty's `minimum-contrast` redraws it in white.
 
 ## The agent loop
 

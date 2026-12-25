@@ -12,14 +12,23 @@ import sys
 MIN_INK = 7.0        # foreground on background (WCAG AAA)
 MIN_ACCENT = 4.5     # ANSI 1-6, 9-14 and grey 8 on background (WCAG AA)
 # OKLab distance between two accents under simulated colour vision deficiency.
-# Six hues of near-equal lightness cannot all stay far apart for a dichromat,
-# so the hard floor is "not the same colour"; the pair that carries meaning on
-# its own (red against green: diffs, pass and fail) gets a real margin, and
-# any other pair closer than CVD_WARN is printed as a warning without failing.
-MIN_CVD_DE = 0.01
+# Every pair must stay visibly apart for a dichromat; the pair that carries
+# meaning on its own (red against green: diffs, pass and fail) gets a wider
+# margin.
+MIN_CVD_DE = 0.04
 MIN_CVD_RED_GREEN = 0.08
-CVD_WARN = 0.04
 RED_GREEN = {(1, 2), (9, 10)}
+# Two colours of text must also be told apart with full colour vision; grey
+# counts, because comments sit beside every accent.
+MIN_PAIR_DE = 0.09
+# Tints that mark a line's state are large areas, so a smaller step shows.
+MIN_TINT_DE = 0.025
+STATE_TINTS = ("diff_add", "diff_change", "diff_delete")
+# Syntax colours stay on top of these, so each must leave them AA contrast.
+UNDER_SYNTAX = STATE_TINTS + ("diff_text",)
+# Ghostty redraws text under this ratio in black or white (minimum-contrast).
+# Black on an accent background has to fall under it, or it stays unreadable.
+GUARD = 2.5
 ACCENTS = (1, 2, 3, 4, 5, 6)
 BRIGHT = (9, 10, 11, 12, 13, 14)
 
@@ -72,14 +81,18 @@ def simulate(hex_colour, kind):
             for row in CVD[kind]]
 
 
+def distance(a, b):
+    la, lb = oklab(linear(a)), oklab(linear(b))
+    return sum((x - y) ** 2 for x, y in zip(la, lb)) ** 0.5
+
+
 def cvd_distance(a, b, kind):
     la, lb = oklab(simulate(a, kind)), oklab(simulate(b, kind))
     return sum((x - y) ** 2 for x, y in zip(la, lb)) ** 0.5
 
 
-def check(palette, warnings=None):
+def check(palette):
     failures = []
-    warnings = [] if warnings is None else warnings
     bg, fg, ansi = palette["background"], palette["foreground"], palette["ansi"]
 
     def need_contrast(what, colour, minimum):
@@ -111,12 +124,39 @@ def check(palette, warnings=None):
             for kind in CVD:
                 d = cvd_distance(ansi[i], ansi[j], kind)
                 minimum = MIN_CVD_RED_GREEN if (i, j) in RED_GREEN else MIN_CVD_DE
-                line = (f"ansi {i} {ansi[i]} vs ansi {j} {ansi[j]} under {kind}: "
-                        f"expected OKLab distance >= {{}}, actual {d:.3f}")
                 if d < minimum:
-                    failures.append(line.format(minimum))
-                elif d < CVD_WARN:
-                    warnings.append(line.format(CVD_WARN))
+                    failures.append(
+                        f"ansi {i} {ansi[i]} vs ansi {j} {ansi[j]} under {kind}: "
+                        f"expected OKLab distance >= {minimum}, actual {d:.3f}")
+    for i, j in itertools.combinations(ACCENTS + (8,), 2):
+        d = distance(ansi[i], ansi[j])
+        if d < MIN_PAIR_DE:
+            failures.append(
+                f"ansi {i} {ansi[i]} vs ansi {j} {ansi[j]}: "
+                f"expected OKLab distance >= {MIN_PAIR_DE}, actual {d:.3f}")
+    surfaces = dict(palette.get("surfaces", {}), selection=palette.get("selection"))
+    for name in UNDER_SYNTAX + ("selection",):
+        if not surfaces.get(name):
+            continue
+        for i in ACCENTS:
+            ratio = contrast(ansi[i], surfaces[name])
+            if ratio < MIN_ACCENT:
+                failures.append(
+                    f"ansi {i} {ansi[i]} on {name} {surfaces[name]}: "
+                    f"expected contrast >= {MIN_ACCENT}:1, actual {ratio:.2f}:1")
+    for a, b in itertools.combinations([n for n in STATE_TINTS if surfaces.get(n)], 2):
+        worst = min([distance(surfaces[a], surfaces[b])] + [
+            cvd_distance(surfaces[a], surfaces[b], kind) for kind in CVD])
+        if worst < MIN_TINT_DE:
+            failures.append(
+                f"{a} {surfaces[a]} vs {b} {surfaces[b]}, any colour vision: "
+                f"expected OKLab distance >= {MIN_TINT_DE}, actual {worst:.3f}")
+    for i in ACCENTS + BRIGHT + (8,):
+        ratio = contrast(ansi[0], ansi[i])
+        if ratio >= GUARD:
+            failures.append(
+                f"ansi 0 {ansi[0]} on ansi {i} {ansi[i]}: expected contrast "
+                f"< {GUARD}:1 so Ghostty redraws it, actual {ratio:.2f}:1")
     return failures
 
 
@@ -125,10 +165,7 @@ def main():
     path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "palette.json")
     with open(path) as f:
         palette = json.load(f)
-    warnings = []
-    failures = check(palette, warnings)
-    for line in warnings:
-        print("WARN " + line)
+    failures = check(palette)
     for line in failures:
         print("FAIL " + line)
     if failures:
