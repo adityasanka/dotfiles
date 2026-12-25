@@ -4,6 +4,9 @@
 Resolves the starship config in this checkout (starship print-config, with
 STARSHIP_CONFIG pointed here), collects every colour the prompt's modules use
 and checks each is at least 4.5:1 on paper. Also checks htop's scheme setting.
+Then renders the prompt in throwaway git repositories and checks what it shows:
+the repository name deep inside a repository, a merge conflict, ahead and
+behind counts, and a long branch name.
 Prints one line per failed expectation and exits 1 on any.
 """
 import json
@@ -12,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -25,6 +29,86 @@ HTOP_SCHEME = "3"  # Light Terminal
 NAMES = ["black", "red", "green", "yellow", "blue", "purple", "cyan", "white"]
 ATTRIBUTES = {"bold", "italic", "underline", "dimmed", "inverted", "blink",
               "hidden", "strikethrough", "none"}
+
+
+def git(cwd, *args):
+    env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull,
+               GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
+               GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
+    return subprocess.run(["git", "-c", "init.defaultBranch=main", "-c", "commit.gpgsign=false"]
+                          + list(args), cwd=cwd, env=env, capture_output=True, text=True)
+
+
+def render(path):
+    """The prompt starship draws in path: (plain text, raw text with colour codes)."""
+    env = dict(os.environ, STARSHIP_CONFIG=STARSHIP, GIT_CONFIG_GLOBAL=os.devnull,
+               GIT_CONFIG_SYSTEM=os.devnull, TERM="xterm-256color", PWD=path)
+    for name in ("STARSHIP_SHELL", "SHLVL", "NO_COLOR"):
+        env.pop(name, None)
+    raw = subprocess.run(["starship", "prompt", "--path", path, "--terminal-width", "200"],
+                         cwd=path, env=env, capture_output=True, text=True).stdout
+    return re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", raw), raw
+
+
+def commit(repo, name, text):
+    with open(os.path.join(repo, name), "w") as f:
+        f.write(text)
+    git(repo, "add", name)
+    git(repo, "commit", "-qm", name)
+
+
+def behaviour(failures):
+    def need(what, wanted, text, present=True):
+        if (wanted in text) != present:
+            failures.append(f"prompt {what}: expected {'' if present else 'no '}{wanted!r}, "
+                            f"actual {text.strip()!r}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = os.path.realpath(tmp)
+        # deep inside a repository the repository name stays
+        repo = os.path.join(tmp, "co")
+        deep = os.path.join(repo, "src", "internal", "handlers", "v2", "users")
+        os.makedirs(deep)
+        git(repo, "init", "-q")
+        commit(repo, "a.txt", "one\n")
+        plain, _ = render(deep)
+        need("deep in a repository", "co/src/internal/handlers/v2/users", plain)
+        need("a clean tree", "conflict", plain, present=False)
+
+        # a branch name is cut at 40 characters
+        long_name = "feature/" + "x" * 60
+        git(repo, "checkout", "-qb", long_name)
+        plain, _ = render(repo)
+        need("long branch name", long_name[:40] + "…", plain)
+        need("long branch name", long_name[:41], plain, present=False)
+        git(repo, "checkout", "-q", "main")
+
+        # ahead, behind and diverged carry their counts
+        origin = os.path.join(tmp, "origin.git")
+        git(tmp, "clone", "-q", "--bare", repo, origin)
+        git(repo, "remote", "add", "origin", origin)
+        git(repo, "fetch", "-q", "origin")
+        git(repo, "branch", "-q", "--set-upstream-to=origin/main", "main")
+        commit(repo, "b.txt", "two\n")
+        commit(repo, "c.txt", "three\n")
+        need("two commits ahead", "⇡2", render(repo)[0])
+        git(repo, "push", "-q", "origin", "main")
+        git(repo, "reset", "-q", "--hard", "HEAD~1")
+        need("one commit behind", "⇣1", render(repo)[0])
+        commit(repo, "d.txt", "four\n")
+        need("diverged", "⇡1⇣1", render(repo)[0])
+
+        # a merge conflict is the word "conflict", in bright red
+        git(repo, "checkout", "-qb", "other", "HEAD~1")
+        commit(repo, "a.txt", "theirs\n")
+        git(repo, "checkout", "-q", "main")
+        commit(repo, "a.txt", "ours\n")
+        git(repo, "merge", "other")
+        plain, raw = render(repo)
+        need("merge conflict", "conflict", plain)
+        if not re.search(r"\x1b\[[0-9;]*91m[^\x1b]*conflict", raw):
+            failures.append("prompt merge conflict colour: expected bright red (SGR 91) "
+                            f"before 'conflict', actual {raw!r}")
 
 
 def main():
@@ -84,6 +168,7 @@ def main():
                                         f"expected contrast >= {MINIMUM}:1, actual {contrast(colour, bg):.2f}:1")
         if not seen:
             failures.append("prompt colours: expected some, actual none found")
+        behaviour(failures)
 
     scheme = "(no htoprc)"
     if os.path.exists(HTOPRC):

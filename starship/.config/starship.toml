@@ -19,6 +19,8 @@ add_newline = true
 # and colour is kept for a dirty tree and for a failed command.
 [directory]
 style = "bold"
+# the whole path from the repository root, so the repository name stays
+truncation_length = 8
 
 [character]
 success_symbol = "[⌘](green)"
@@ -27,6 +29,8 @@ error_symbol = "[⌘](bold bright-red underline)"
 
 [git_branch]
 symbol = " "
+# a very long branch name is cut
+truncation_length = 40
 style = "bright-black"
 format = "[$symbol$branch(:$remote_branch)]($style) "
 
@@ -38,4 +42,9 @@ style = "yellow"
 
 [git_status]
 style = "yellow"
+# a conflict is a word in red, and ahead and behind carry their counts
+conflicted = "[conflict ](bright-red)"
+ahead = "⇡$count"
+behind = "⇣$count"
+diverged = "⇡$ahead_count⇣$behind_count"
 format = "([$all_status$ahead_behind]($style) )"
