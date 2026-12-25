@@ -104,16 +104,17 @@ def main():
     expect(cfg, "selection-background", palette["selection"])
     expect(cfg, "selection-foreground", "cell-foreground")
     expect(cfg, "cursor-color", palette["foreground"])
-    expect(cfg, "cursor-text", palette["background"])
+    # the letter under the cursor takes the colour of its own cell, so the
+    # minimum-contrast lift cannot hide it on a coloured cell
+    expect(cfg, "cursor-text", "cell-background")
 
     # 3. Decided settings.
     expect_percent(cfg, "adjust-cell-height", 20)
     expect_percent(cfg, "adjust-cursor-height", 20)
     expect(cfg, "window-padding-x", "8")
-    expect(cfg, "window-padding-y", "0,8")
-    expect(cfg, "window-padding-balance", "false")
+    expect(cfg, "window-padding-y", "8")
     expect(cfg, "window-padding-color", "extend-always")
-    expect(cfg, "macos-titlebar-style", "hidden")
+    expect(cfg, "faint-opacity", "0.8")
     expect(cfg, "cursor-style", "block")
     expect(cfg, "cursor-style-blink", "false")
     expect(cfg, "font-thicken", "false")
@@ -125,8 +126,8 @@ def main():
         contrast = float(one(cfg, "minimum-contrast"))
     except ValueError:
         contrast = None
-    if contrast is None or not 1.05 <= contrast <= 1.2:
-        fail("minimum-contrast", "about 1.1 (1.05 to 1.2)", one(cfg, "minimum-contrast"))
+    if contrast is None or not 2.4 <= contrast <= 2.6:
+        fail("minimum-contrast", "about 2.5 (2.4 to 2.6)", one(cfg, "minimum-contrast"))
     features = set(one(cfg, "shell-integration-features").split(","))
     if "no-cursor" not in features:
         fail("shell-integration-features", "no-cursor (the prompt keeps the block cursor)",

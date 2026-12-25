@@ -62,18 +62,14 @@ window-width  = 160
 # Padding
 # ---
 window-padding-x       = 8
-# none at the top: the tmux bar is the first row, and padding above it would
-# be filled with its tint, making the bar taller with its text sitting low
-window-padding-y       = 0,8
-# leftover pixels go to the bottom and right, never above the bar
-window-padding-balance = false
+window-padding-y       = 8
 # coloured rows (status bars) run through the side padding to the window edge
 window-padding-color   = extend-always
 
 # No Title Bar
 # ---
 # no title bar and no native tabs: tmux does windows and tabs
-macos-titlebar-style       = hidden
+# macos-titlebar-style       = hidden
 # remove window title text
 title                      = " "
 # hide the folder icon
@@ -98,8 +94,10 @@ mouse-hide-while-typing = true
 # ---
 # themes/Paper, next to this file
 theme = Paper
-# lift any text that would land almost invisible on its background
-minimum-contrast        = 1.1
-faint-opacity           = 0.65
+# lift text that is hard to read on its background, such as black on a
+# coloured badge; line-drawing characters are left alone
+minimum-contrast        = 2.5
+# faint (dim) text stays readable
+faint-opacity           = 0.8
 unfocused-split-opacity = 0.85
 keybind = shift+enter=text:\x1b\r
