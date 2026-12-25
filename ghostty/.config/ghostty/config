@@ -32,29 +32,46 @@
 
 # Font Settings
 # ---
-font-size            = 16
+font-size            = 14
 font-family          = Berkeley Mono
 font-family          = Symbols Nerd Font Mono
 font-style-italic    = false
-font-synthetic-style = no-italic,no-bold-italic
-font-thicken         = true
+font-style-bold-italic = false
+# never fake a bold or an italic the font does not have
+font-synthetic-style = false
+# thickening is for light text on dark; it smears ink on paper
+font-thicken         = false
+# linear blending keeps dark text on a light background crisp
+alpha-blending       = linear-corrected
 
 # Line Height
 # ---
-adjust-cell-height = 30%
+# 23px rows at 16px type
+adjust-cell-height   = 20%
+# keep the block cursor as tall as the row
+adjust-cursor-height = 20%
+# hairline box drawing and underlines
+adjust-box-thickness       = -50%
+adjust-underline-thickness = -50%
 
 # Window Dimensions 
 # ---
 window-height = 40
 window-width  = 160
 
-# Minimal Title Bar
+# Padding
 # ---
-# transparent title bar that blends with terminal background
-macos-titlebar-style       = tabs
+window-padding-x       = 8
+window-padding-y       = 8
+# coloured rows (status bars) run through the side padding to the window edge
+window-padding-color   = extend-always
+
+# No Title Bar
+# ---
+# no title bar and no native tabs: tmux does windows and tabs
+# macos-titlebar-style       = hidden
 # remove window title text
 title                      = " "
-shell-integration-features = no-title
 # hide the folder icon
 macos-titlebar-proxy-icon  = hidden
 
@@ -65,7 +82,23 @@ macos-option-as-alt = true
 keybind = alt+left=unbind
 keybind = alt+right=unbind
 
+# Cursor
+# ---
+cursor-style       = block
+cursor-style-blink = false
+# shell integration would otherwise switch the prompt cursor to a bar
+shell-integration-features = no-title,no-cursor
+mouse-hide-while-typing = true
+
 # Colorscheme
 # ---
-theme = github-dark
+# themes/Paper, next to this file
+theme = Paper
+# lift text that is hard to read on its background, such as black on a
+# coloured badge; line-drawing characters are left alone
+minimum-contrast        = 2.5
+# faint (dim) text stays readable: blending is in linear light, so 0.8 was
+# only 3.9:1 on paper
+faint-opacity           = 0.93
+unfocused-split-opacity = 0.85
 keybind = shift+enter=text:\x1b\r

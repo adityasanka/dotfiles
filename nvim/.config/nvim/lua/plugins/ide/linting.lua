@@ -28,14 +28,18 @@ return {
 				lint.try_lint()
 			end, { desc = "Trigger linting for current file" })
 
-			-- Change the Diagnostic symbols in the sign column (gutter)
+			-- Diagnostic signs in the gutter, the same letters as in the statusline
 			vim.diagnostic.config({
+				-- an error hides a hint on the same line, not the other way round
+				severity_sort = true,
+				-- the message, on the line of the cursor only
+				virtual_text = { current_line = true, spacing = 2, prefix = "" },
 				signs = {
 					text = {
-						[vim.diagnostic.severity.ERROR] = " ",
-						[vim.diagnostic.severity.WARN] = " ",
-						[vim.diagnostic.severity.HINT] = " ",
-						[vim.diagnostic.severity.INFO] = " ",
+						[vim.diagnostic.severity.ERROR] = "E",
+						[vim.diagnostic.severity.WARN] = "W",
+						[vim.diagnostic.severity.HINT] = "H",
+						[vim.diagnostic.severity.INFO] = "I",
 					},
 				},
 			})

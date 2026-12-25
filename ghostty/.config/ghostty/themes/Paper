@@ -1,0 +1,107 @@
+# Paper: a light theme. Ink on paper, six accents.
+# Colours mirror paper/palette.json; paper/verify_ghostty.py checks they match.
+
+background = #F6F6F3
+foreground = #222222
+
+cursor-color = #222222
+cursor-text = cell-background
+
+# Selection tints the background and keeps each cell's own text colour.
+selection-background = #CBDBF6
+selection-foreground = cell-foreground
+
+split-divider-color = #C6C6C0
+
+palette = 0=#222222
+palette = 1=#8A1A0A
+palette = 2=#006C4C
+palette = 3=#7E5800
+palette = 4=#2759BC
+palette = 5=#8A4192
+palette = 6=#005770
+palette = 7=#70706B
+palette = 8=#5C5C58
+palette = 9=#B81B00
+palette = 10=#006C44
+palette = 11=#775200
+palette = 12=#1654CF
+palette = 13=#9330A3
+palette = 14=#005674
+palette = 15=#FFFFFF
+
+# 256-colour entries that are weak as text on paper (2.5 to 4.5:1 by default):
+# same hue, darkened to at least 4.5:1. Paler entries are left alone, because
+# programs use them as backgrounds.
+palette = 28=#008200
+palette = 29=#007F59
+palette = 30=#007C7C
+palette = 31=#00789C
+palette = 32=#0074B9
+palette = 33=#006FD2
+palette = 34=#008200
+palette = 35=#008045
+palette = 36=#007F62
+palette = 37=#007C7C
+palette = 63=#5A5AF2
+palette = 64=#567A00
+palette = 65=#557855
+palette = 66=#537575
+palette = 67=#507294
+palette = 68=#4D6EAF
+palette = 69=#4B6AC8
+palette = 70=#447D00
+palette = 71=#437C43
+palette = 72=#427A5E
+palette = 97=#855EAC
+palette = 98=#7F59CA
+palette = 99=#7855E3
+palette = 100=#737300
+palette = 101=#717150
+palette = 102=#6F6F6F
+palette = 103=#6C6C8C
+palette = 104=#6969A8
+palette = 105=#6565BF
+palette = 129=#AD00FC
+palette = 130=#A85B00
+palette = 131=#A55A5A
+palette = 132=#A1577C
+palette = 133=#9C559C
+palette = 134=#9652B9
+palette = 135=#904ED2
+palette = 136=#8B6B00
+palette = 137=#88694A
+palette = 138=#876868
+palette = 139=#846684
+palette = 140=#81639E
+palette = 141=#7C60B5
+palette = 162=#D60086
+palette = 163=#CE00A8
+palette = 164=#C500C5
+palette = 165=#BC00DF
+palette = 166=#B85100
+palette = 167=#B44F4F
+palette = 168=#B14E6F
+palette = 169=#AD4C8D
+palette = 170=#A84AA8
+palette = 171=#A147BF
+palette = 172=#9C6200
+palette = 173=#9B6144
+palette = 174=#996060
+palette = 175=#965E7A
+palette = 196=#E00000
+palette = 197=#DD0052
+palette = 198=#D90073
+palette = 199=#D40091
+palette = 200=#CD00AD
+palette = 201=#C400C4
+palette = 202=#C14800
+palette = 203=#BF4747
+palette = 204=#BB4663
+palette = 205=#B8447E
+palette = 206=#B44398
+palette = 243=#6F6F6F
+palette = 244=#6F6F6F
+palette = 245=#6F6F6F
+palette = 246=#6F6F6F
+palette = 247=#6F6F6F

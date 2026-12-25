@@ -20,6 +20,22 @@ return {
 			auto_restore = true,
 		})
 
+		-- Local options are saved too, so a session from before these two were
+		-- changed would bring the old values back.
+		vim.api.nvim_create_autocmd("SessionLoadPost", {
+			group = vim.api.nvim_create_augroup("SessionOldOptions", { clear = true }),
+			callback = function()
+				for _, win in ipairs(vim.api.nvim_list_wins()) do
+					for option, old in pairs({ signcolumn = "yes", winbar = "%=%t " }) do
+						if vim.wo[win][option] == old then
+							local value = vim.api.nvim_get_option_value(option, { scope = "global" })
+							vim.api.nvim_set_option_value(option, value, { win = win, scope = "local" })
+						end
+					end
+				end
+			end,
+		})
+
 		local keymap = vim.keymap
 		keymap.set("n", "<leader>wf", "<cmd>SessionSearch<CR>", { desc = "Find session" })
 		keymap.set("n", "<leader>wr", "<cmd>SessionRestore<CR>", { desc = "Restore session for cwd" })

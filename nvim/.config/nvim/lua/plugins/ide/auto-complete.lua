@@ -41,13 +41,16 @@ return {
 				return is_cmp_enabled
 			end,
 
+			-- the icons are two cells wide, so they need a space of their own
+			appearance = { nerd_font_variant = "normal" },
+
 			completion = {
 				accept = {
 					auto_brackets = { enabled = true },
 				},
 				menu = {
 					min_width = 40,
-					border = "rounded",
+					border = "single",
 					draw = {
 						-- We don't need label_description now because label and label_description are already
 						-- combined together in label by colorful-menu.nvim.
@@ -70,7 +73,7 @@ return {
 					update_delay_ms = 50,
 					window = {
 						max_width = math.min(80, vim.o.columns),
-						border = "rounded",
+						border = "single",
 					},
 				},
 			},

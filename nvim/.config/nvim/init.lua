@@ -7,4 +7,5 @@ if vim.loader then
 end
 
 require("core")
+vim.cmd.colorscheme("paper")
 require("plugin-manager")

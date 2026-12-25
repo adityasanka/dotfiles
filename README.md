@@ -11,11 +11,19 @@ Configuration files tailored to my workflow. Use them as inspiration or starting
 - **Ghostty**: Modern GPU-accelerated terminal emulator settings
 - **Git**: Global Git configuration, aliases, and workflow settings
 - **Starship**: Cross-shell prompt configuration for a beautiful command line
+- **Htop**: Process viewer settings
+
+### Theme 🎨
+
+**Paper** is a light theme shared by Ghostty, Neovim and tmux: ink on paper with six accents, set in Berkeley Mono. The palette lives in [`paper/palette.json`](paper/palette.json), and [`paper/verify.sh`](paper/verify.sh) checks that each tool's config matches it. See [`paper/README.md`](paper/README.md).
+
+![The Paper palette](paper/reference/palette.png)
 
 ### Fonts 🔤
 
 A good monospace font can significantly boost your developer experience. I love these fonts:
 
+- [Berkeley Mono](https://usgraphics.com/products/berkeley-mono) (the one these configs use, with Symbols Nerd Font Mono for icons)
 - [Codelia](https://tosche.net/fonts/codelia)
 - [Recursive Mono](https://www.recursive.design/)
 - [Maple Font Mono](https://github.com/subframe7536/maple-font)

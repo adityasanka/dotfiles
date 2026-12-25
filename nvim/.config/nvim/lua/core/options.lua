@@ -44,6 +44,8 @@ opt.wrap = true
 opt.breakindent = true
 -- avoid breaking words in the middle
 opt.linebreak = true
+-- mark where a line continues
+opt.showbreak = "↪ "
 
 ------------------------------------------
 -- search settings
@@ -53,9 +55,9 @@ opt.ignorecase = true
 -- ... but not it begins with upper case
 opt.smartcase = true
 
+-- keep all matches highlighted, <leader>nh clears them
+opt.hlsearch = true
 -- shows the match while typing
-opt.hlsearch = false
--- highlight found searches
 opt.incsearch = true
 
 ------------------------------------------
@@ -63,8 +65,8 @@ opt.incsearch = true
 ------------------------------------------
 -- use true color for better color scheme
 opt.termguicolors = true
--- colorschemes that have both light and dark will be made dark
-opt.background = "dark"
+-- the paper colorscheme is light only
+opt.background = "light"
 
 ------------------------------------------
 -- split windows
@@ -78,8 +80,9 @@ opt.splitright = true
 -- sign column
 ------------------------------------------
 -- always show the signcolumn, otherwise it would shift the
--- text each time diagnostics appear/become resolved
-opt.signcolumn = "yes"
+-- text each time diagnostics appear/become resolved. Two signs wide, so that a
+-- diagnostic does not hide the git mark of its line
+opt.signcolumn = "yes:2"
 
 ------------------------------------------
 -- system clipboard
@@ -135,10 +138,17 @@ opt.autochdir = true
 -- show me what I'm typing
 -- reduce errors by providing immediate feedback
 opt.showcmd = true
+-- the statusline shows the mode
+opt.showmode = false
 
--- always show status line
--- improve navigation and situational awareness
-opt.laststatus = 2
+-- one status line for the whole screen, instead of one per split
+opt.laststatus = 3
+
+-- draw every floating window with a single line border
+opt.winborder = "single"
+
+-- hide the ~ after the last line, hatch the filler lines in a diff
+opt.fillchars = { eob = " ", diff = "╱" }
 
 -- compact pop up menu
 opt.pumheight = 10
