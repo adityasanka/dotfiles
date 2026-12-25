@@ -22,7 +22,8 @@ style = "bold"
 
 [character]
 success_symbol = "[⌘](green)"
-error_symbol = "[⌘](red)"
+# a failed command: brighter, bold and underlined, so it does not rest on colour alone
+error_symbol = "[⌘](bold bright-red underline)"
 
 [git_branch]
 symbol = " "
