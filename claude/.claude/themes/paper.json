@@ -1,0 +1,15 @@
+{
+  "name": "Paper",
+  "base": "light-ansi",
+  "overrides": {
+    "permission": "ansi:blue",
+    "warning": "ansi:yellow",
+    "inactive": "ansi:blackBright",
+    "userMessageBackground": "#E6E6E1",
+    "userMessageBackgroundHover": "#DDDDD8",
+    "messageActionsBackground": "#E6E6E1",
+    "bashMessageBackgroundColor": "#E6E6E1",
+    "memoryBackgroundColor": "#E6E6E1",
+    "selectionBg": "#C9D9F5"
+  }
+}
