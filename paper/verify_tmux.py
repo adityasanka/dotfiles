@@ -23,13 +23,14 @@ CONF_REL = "tmux/.config/tmux/tmux.conf"
 CONF = os.path.join(ROOT, CONF_REL)
 BASE_REF = "origin/master"
 WIDTH, HEIGHT = 160, 40
+GLYPH = "\uebc8"  # Nerd Font tmux logo
 
 # Options that are styling and may differ from master. Everything else must not.
 STYLING = re.compile(r"""^(
     @paper_\w+ | theme | light-theme-[\w-]+
   | status-(style|bg|fg|left|right|justify)
   | window-status-(current-)?(format|style)
-  | pane-border-(lines|style|status) | pane-active-border-style
+  | pane-border-(lines|style|status|indicators) | pane-active-border-style
   | window(-active)?-style
   | display-panes-(colour|active-colour|border-style) | clock-mode-colour
   | mode-style | copy-mode-[\w-]+-style
@@ -38,6 +39,12 @@ STYLING = re.compile(r"""^(
   | menu-(style|selected-style|border-style|border-lines)
   | popup-(style|border-style|border-lines)
 )$""", re.X)
+
+# The one behaviour option that differs from master on purpose, with the exact
+# value it must have: windows named after their directory or program.
+RENAME = ("#{?#{m/r:^-?(zsh|bash|sh|fish)$,#{pane_current_command}},"
+          "#{b:pane_current_path},#{pane_current_command}}")
+DELIBERATE = {"-gw automatic-rename-format": RENAME}
 
 failures = []
 
@@ -236,8 +243,12 @@ def check_unchanged(paper):
     before, after = options(base), options(paper)
     for key in sorted(before.keys() | after.keys()):
         if not STYLING.match(key.split(" ", 1)[1]):
-            expect(f"behaviour option {key}", before.get(key, "unset"),
-                   after.get(key, "unset"))
+            # show-options quotes values; the format has no quotes of its own.
+            actual = after.get(key, "unset")
+            if key in DELIBERATE:
+                actual = actual.strip('"')
+            expect(f"behaviour option {key}",
+                   DELIBERATE.get(key, before.get(key, "unset")), actual)
 
     def plugins(conf):
         return re.findall(r"^\s*set\s.*@plugin\s+(\S+)", conf, re.M)
@@ -252,8 +263,16 @@ def check_colours(paper, palette):
                  cursorline=palette["cursorline"],
                  **{n: palette["surfaces"][n]
                     for n in ("search", "pale", "tint", "float")})
-    for name, value in names.items():
-        expect(f"@paper_{name}", value, paper.fmt(f"#{{@paper_{name}}}"))
+    # The config declares exactly the colours it uses, with palette values.
+    with open(CONF, encoding="utf-8") as f:
+        conf = re.sub(r"^\s*#.*$", "", f.read(), flags=re.M)
+    declared = set(re.findall(r"^\s*set -g @paper_(\w+)", conf, re.M))
+    used = set(re.findall(r"#\{@paper_(\w+)\}", conf))
+    expect("declared colours that nothing uses", [], sorted(declared - used))
+    expect("used colours that are not declared", [], sorted(used - declared))
+    for name in sorted(declared):
+        expect(f"@paper_{name}", names.get(name, "no such palette colour"),
+               paper.fmt(f"#{{@paper_{name}}}"))
 
     known = {c.upper() for c in palette["ansi"]}
     known |= {c.upper() for c in palette["surfaces"].values()}
@@ -288,13 +307,13 @@ def check_options(paper, c):
         "light-theme-cyan": c["teal"],
         "status": "on",
         "status-position": "top",
-        "status-justify": "left",
-        "status-style": on(c["ink"], c["tint"]),
-        "status-left": "",
-        "window-status-style": on(c["grey"], c["tint"]),
-        "window-status-current-style": on(c["blue"], c["tint"], ",bold"),
+        "status-justify": "absolute-centre",
+        "status-style": on(c["ink"], c["paper"]),
+        "window-status-style": on(c["grey"], c["paper"]),
+        "window-status-current-style": on(c["blue"], c["paper"], ",bold"),
         "pane-border-lines": "single",
         "pane-border-status": "off",
+        "pane-border-indicators": "arrows",
         "pane-border-style": f"fg={c['pale']}",
         "pane-active-border-style": f"fg={c['blue']}",
         "window-style": "default",
@@ -306,7 +325,7 @@ def check_options(paper, c):
         "mode-style": "noattr," + on(c["ink"], c["selection"]),
         "copy-mode-selection-style":
             "noattr," + on(c["ink"], c["selection"]),
-        "copy-mode-position-style": on(c["grey"], c["tint"]),
+        "copy-mode-position-style": on(c["grey"], c["paper"]),
         "copy-mode-match-style": on(c["ink"], c["search"]),
         "copy-mode-current-match-style": on(c["paper"], c["ochre"]),
         "copy-mode-mark-style": on(c["ink"], c["pale"]),
@@ -329,6 +348,52 @@ def check_options(paper, c):
     for name, value in table.items():
         # E: expands the @paper_ references the option is written with.
         expect(name, value, paper.fmt(f"#{{E:{name}}}"))
+
+
+def check_window_names(paper):
+    """Windows without a name of their own: directory in a shell, else program."""
+    def named(what, target, expected):
+        # tmux looks at most twice a second, and only when the pane has output.
+        expect(f"window name {what}", expected,
+               wait(lambda: paper.fmt("#{window_name}", target),
+                    lambda n: n == expected, 8))
+
+    dirs = [os.path.join(tmp, "place", d) for d in ("first-dir", "second-dir")]
+    for d in dirs:
+        os.makedirs(d)
+
+    def window(*command):
+        return paper.out("new-window", "-d", "-P", "-F", "#{window_id}",
+                         "-t", "wiki:", "-c", dirs[0], *command)
+
+    # A program that prints after it starts and then stays. A silent one, like
+    # sleep, can keep the name from the moment before it started.
+    note = os.path.join(tmp, "place", "note")
+    with open(note, "w", encoding="utf-8") as f:
+        f.write("text\n")
+    program = f"tail -f '{note}'"
+
+    # The default shell, followed through a cd, a program and back.
+    w = window()
+    named("in a shell", w, "first-dir")
+    paper.out("send-keys", "-t", w, f"cd '{dirs[1]}'", "Enter")
+    named("after cd", w, "second-dir")
+    paper.out("send-keys", "-t", w, program, "Enter")
+    named("while tail runs in the shell", w, "tail")
+    paper.out("send-keys", "-t", w, "C-c")
+    named("once tail has ended", w, "second-dir")
+    paper.out("kill-window", "-t", w)
+
+    w = window(f"exec {program}")
+    named("of a window started with tail", w, "tail")
+    paper.out("kill-window", "-t", w)
+
+    # Each shell in the format that this machine has.
+    for shell in ("zsh", "bash", "sh", "fish"):
+        if shutil.which(shell):
+            w = window(f"exec {shell}")
+            named(f"in {shell}", w, "first-dir")
+            paper.out("kill-window", "-t", w)
 
 
 def check_rendered(paper, c):
@@ -355,68 +420,93 @@ def check_rendered(paper, c):
     def keys(*names):
         screen.out("send-keys", "-t", "screen:", *names)
 
-    before = time.localtime()
+    # The whole bar, all of it text on paper: glyph and session name on the left
+    # with any words after them, windows centred on the full width, time and
+    # date on the right.
+    name = f" {GLYPH}  wiki "
+    windows = " 1: shell   2: nvim   3: claude "
+
+    def expect_line(what, r, words="", listed=windows):
+        def drawn_at(t):
+            right = time.strftime(" %I:%M %p, %d-%m-%Y ", time.localtime(t))
+            line = (name + words).ljust((WIDTH - len(listed)) // 2) + listed
+            return line.ljust(WIDTH - len(right)) + right
+        # The bar redraws every 10 seconds, so its clock can be that far behind.
+        now = time.time()
+        possible = [drawn_at(now), drawn_at(now - 12)]
+        line = text(r)
+        expect(what, line if line in possible else possible[0], line)
+        expect(f"{what}, backgrounds", {c["paper"]}, {x.bg for x in r})
+
     row = bar_until(lambda t: "wiki" in t and "claude" in t)
-    after = time.localtime()
-    line = text(row)
     expect("mode of the pane after start (config errors open one)", "",
            paper.fmt("#{pane_mode}"))
     if not expect("status line width", WIDTH, len(row)):
         return
+    expect_line("status line", row)
 
-    # The whole bar: windows on the left, session name and time on the right,
-    # nothing between them, all of it text on one tint.
-    def ending(t):
-        return time.strftime(" wiki   %H:%M ", t)
-    windows = " 1 shell   2 nvim   3 claude "
-    tail = ending(after) if line.endswith(ending(after)) else ending(before)
-    name_at, time_at = WIDTH - len(tail), WIDTH - len(" 00:00 ")
+    current, other = style(c["blue"], c["paper"], True), \
+        style(c["grey"], c["paper"])
+    expect_run("current window", row, " 1: shell ", current)
+    expect_run("window 2", row, " 2: nvim ", other)
+    expect_run("window 3", row, " 3: claude ", other)
 
-    def one_tint(what, r):
-        expect(f"bar backgrounds {what}", {c["tint"]}, {x.bg for x in r})
-    expect("status line", windows.ljust(name_at) + tail, line)
-    one_tint("at rest", row)
-
-    current, other = style(c["blue"], c["tint"], True), \
-        style(c["grey"], c["tint"])
-    expect_run("current window", row, " 1 shell ", current)
-    expect_run("window 2", row, " 2 nvim ", other)
-    expect_run("window 3", row, " 3 claude ", other)
-
-    # A blank next to a run can carry the neighbour's text colour, which is
-    # never visible, so looks that would hit that are read off the letters.
-    def name_look(r):
-        return look(r[name_at + 1:name_at + 1 + len("wiki")])
-    normal = style(c["ink"], c["tint"])
-    expect("session name look", normal, name_look(row))
-    expect("time look", style(c["grey"], c["tint"]), look(row[time_at:]))
+    def expect_name(what, r):
+        expect(f"session glyph and name {what}, look", current,
+               look(r[:len(name)]))
+    expect_name("at rest", row)
+    right = text(row).rfind(":") - 3
+    clock, date = " 00:00 AM,", "00-00-0000 "
+    expect("time look", style(c["ink"], c["paper"], True),
+           look(row[right:right + len(clock)]))
+    expect("date look", style(c["grey"], c["paper"]), look(row[-len(date):]))
 
     # Bold blue follows the selected window.
     paper.out("select-window", "-t", "wiki:2")
 
     def second(r):
-        i = text(r).find(" 2 nvim ")
-        return look(r[i:i + 8])
+        i = text(r).find(" 2: nvim ")
+        return look(r[i:i + len(" 2: nvim ")])
     r = wait(bar, lambda r: second(r) == current)
     expect("window 2 look once selected", current, second(r))
-    expect_run("window 1 once left", r, "1 shell", other)
-    one_tint("with window 2 selected", r)
+    expect_run("window 1 once left", r, "1: shell", other)
+    expect_line("status line with window 2 selected", r)
     paper.out("select-window", "-t", "wiki:1")
+    wait(bar, lambda r: second(r) == other)
 
-    # Prefix held: the name turns bold ochre in place, then goes back.
-    expect("client_prefix conditional in status-right", True,
-           "#{?client_prefix," in
-           paper.out("show-options", "-gv", "status-right"))
-    held = style(c["ochre"], c["tint"], True)
+    # Prefix held: a bold blue ^A after the name, and nothing else changes.
     keys("C-a")
-    r = wait(bar, lambda r: name_look(r) == held)
-    expect("session name look while the prefix is held", held, name_look(r))
-    expect("session name while the prefix is held", " wiki ",
-           text(r)[name_at:name_at + len(" wiki ")])
-    one_tint("while the prefix is held", r)
+    r = bar_until(lambda t: "^A" in t)
+    expect_line("status line while the prefix is held", r, "  ^A ")
+    expect_run("prefix word", r, " ^A ", current)
+    expect_name("while the prefix is held", r)
+    expect_run("current window while the prefix is held", r, " 1: shell ",
+               current)
     keys("Escape")
-    expect("session name look after the prefix", normal,
-           name_look(wait(bar, lambda r: name_look(r) == normal)))
+    r = bar_until(lambda t: "^A" not in t)
+    expect_line("status line after the prefix", r)
+    expect_name("after the prefix", r)
+
+    # Two panes: the whole shared border is blue, with one arrow pointing at
+    # the active pane.
+    for flag, plain, arrows in (("-h", "│", "←→"), ("-v", "─", "↑↓")):
+        paper.out("split-window", flag, "-t", "wiki:1", "cat")
+        side = "pane_left" if flag == "-h" else "pane_top"
+        at = int(paper.fmt(f"#{{{side}}}", "wiki:1.2")) - 1
+
+        def shared():
+            rows = capture()[1:]  # below the bar
+            return [r[at] for r in rows] if flag == "-h" else rows[at]
+        for number, arrow in enumerate(arrows, 1):
+            paper.out("select-pane", "-t", f"wiki:1.{number}")
+            line = wait(shared, lambda b: arrow in text(b))
+            what = f"border of two panes ({flag}) with pane {number} active"
+            expect(f"{what}, length", HEIGHT - 1 if flag == "-h" else WIDTH,
+                   len(line))
+            expect(f"{what}, characters", {plain: len(line) - 1, arrow: 1},
+                   {ch: text(line).count(ch) for ch in text(line)})
+            expect(f"{what}, look", f"{c['blue']} on None", look(line))
+        paper.out("kill-pane", "-t", "wiki:1.2")
 
     # Pane borders: single lines, blue next to the active pane, pale elsewhere.
     # Three panes: 1 on the left, 2 above 3 on the right; 3 is active.
@@ -435,26 +525,22 @@ def check_rendered(paper, c):
             ("border left of the active pane", drawn[2], "│", c["blue"])):
         expect(what, f"{char} {colour} on None", f"{cell.ch} {look([cell])}")
 
-    # Badges: each alone, and gone afterwards.
+    # Badges: each alone after the session name, and gone afterwards.
     badges = ("COPY", "ZOOM", "SYNC")
     pane = "wiki:1.3"
 
-    def badge_case(name, colour, enter, leave):
+    def badge_case(word, colour, enter, leave):
         r = bar_until(lambda t: not any(b in t for b in badges))
-        expect(f"badges before {name}", [],
-               [b for b in badges if b in text(r)])
+        expect_line(f"status line before {word}", r)
         paper.out(*enter)
-        r = bar_until(lambda t: name in t)
-        expect(f"badges while {name}", [name],
-               [b for b in badges if b in text(r)])
-        expect_run(f"{name} badge", r, f" {name} ",
-                   style(colour, c["tint"], True))
-        expect(f"{name} badge column", name_at - len(f"{name}  "),
-               text(r).find(name))
-        one_tint(f"while {name}", r)
+        r = bar_until(lambda t: word in t)
+        expect_line(f"status line while {word}", r, f"  {word} ")
+        expect_run(f"{word} badge", r, f" {word} ",
+                   style(colour, c["paper"], True))
+        expect_name(f"while {word}", r)
         paper.out(*leave)
-        r = bar_until(lambda t: name not in t)
-        expect(f"badges after {name}", [], [b for b in badges if b in text(r)])
+        r = bar_until(lambda t: word not in t)
+        expect_line(f"status line after {word}", r)
     badge_case("COPY", c["ochre"], ("copy-mode", "-t", pane),
                ("send-keys", "-t", pane, "-X", "cancel"))
     badge_case("ZOOM", c["purple"], ("resize-pane", "-Z", "-t", pane),
@@ -464,35 +550,41 @@ def check_rendered(paper, c):
                ("set-option", "-w", "-t", "wiki:1", "-u", "synchronize-panes"))
     paper.out("kill-pane", "-a", "-t", "wiki:1.1")
 
-    # All three on: in order, before the session name, window list untouched.
+    # All three on, then the prefix too: in order, window list untouched.
     paper.out("split-window", "-h", "-t", "wiki:1", "cat")
     paper.out("set-option", "-w", "-t", "wiki:1", "synchronize-panes", "on")
     paper.out("resize-pane", "-Z", "-t", "wiki:1.2")
     paper.out("copy-mode", "-t", "wiki:1.2")
+    every = "  COPY   ZOOM   SYNC "
     r = bar_until(lambda t: all(b in t for b in badges))
-    every = " COPY   ZOOM   SYNC  "
-    expect("status line with every badge on",
-           windows.ljust(name_at - len(every)) + every + " wiki ",
-           text(r)[:time_at - 1])
-    for name, colour in zip(badges, (c["ochre"], c["purple"], c["red"])):
-        expect_run(f"{name} among every badge", r, f" {name} ",
-                   style(colour, c["tint"], True))
-    one_tint("with every badge on", r)
+    expect_line("status line with every badge on", r, every)
+    keys("C-a")
+    r = bar_until(lambda t: "^A" in t)
+    expect_line("status line with every badge on and the prefix held", r,
+                "  ^A " + every)
+    for word, colour in zip(("^A",) + badges,
+                            (c["blue"], c["ochre"], c["purple"], c["red"])):
+        expect_run(f"{word} among every badge", r, f" {word} ",
+                   style(colour, c["paper"], True))
+    expect_name("with every badge on and the prefix held", r)
+    keys("Escape")
+    bar_until(lambda t: "^A" not in t)
     paper.out("send-keys", "-t", "wiki:1.2", "-X", "cancel")
     paper.out("set-option", "-w", "-t", "wiki:1", "-u", "synchronize-panes")
     paper.out("kill-pane", "-t", "wiki:1.2")
 
-    # A window list that nearly reaches the session name is drawn whole.
+    # A window list that nearly reaches the time is drawn whole and centred.
     many = windows
-    for number in range(4, 14):
+    for number in range(4, 10):
         paper.out("new-window", "-d", "-t", f"wiki:{number}", "-n", "window",
                   "cat")
-        many += f"  {number} window "
-    expect("long window list fits the test screen", True,
-           name_at - 12 < len(many) <= name_at)
-    r = bar_until(lambda t: "13 window" in t)
-    expect("long window list", many.ljust(name_at), text(r)[:name_at])
-    for number in range(13, 3, -1):  # highest first: windows are renumbered
+        many += f"  {number}: window "
+    room = WIDTH - 2 * len(clock + " " + date)
+    expect("long window list nearly fills the room", True,
+           room - 13 < len(many) <= room)
+    r = bar_until(lambda t: "9: window" in t)
+    expect_line("status line with a long window list", r, listed=many)
+    for number in range(9, 3, -1):  # highest first: windows are renumbered
         paper.out("kill-window", "-t", f"wiki:{number}")
 
     # Copy mode: selection, position counter, matches.
@@ -508,7 +600,7 @@ def check_rendered(paper, c):
                wait(lambda: capture()[1],
                     lambda r: look(r[:10]) == chosen), "alpha beta", chosen)
     expect_run("copy-mode position", capture()[1], "[0/0]",
-               style(c["grey"], c["tint"]))
+               style(c["grey"], c["paper"]))
     paper.out("send-keys", "-t", "wiki:1.1", "-X", "clear-selection")
     paper.out("send-keys", "-t", "wiki:1.1", "-X", "search-backward", "beta")
     found = {style(c["ink"], c["search"]), style(c["paper"], c["ochre"])}
@@ -626,6 +718,7 @@ def main():
     colours = check_colours(paper, palette)
     check_options(paper, colours)
     check_unchanged(paper)
+    check_window_names(paper)
     check_rendered(paper, colours)
 
 
