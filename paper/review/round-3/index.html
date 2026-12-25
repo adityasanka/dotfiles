@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper theme review, round 3</title>
+<meta name="claude:search" content="A review board for the third round of fifteen proposed changes to the Paper terminal theme. Each change shows a before and after mock-up of the terminal, drawn at true size, with Accept and Decline buttons and a comment box. It looks like a light desk with terminal windows on it. Also a design review, a before and after comparison, a change approval list.">
+<style>
+/* Layout idea: one column of review cards; each card is words on the left rail
+   of attention (title, why, decision) and a "desk" below it holding true-size
+   terminal windows. Single light theme by choice: the mock-ups are a light
+   terminal and must be judged against a fixed surround. */
+:root{
+  color-scheme: light;
+  --desk:#CFCEC7;      /* surround behind the mock windows */
+  --sheet:#FAFAF8;     /* card surface */
+  --text:#1F1F1D;
+  --muted:#63635E;
+  --rule:#DDDCD6;
+  --yes:#006C4C;
+  --no:#AE3312;
+  --ui: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "Berkeley Mono", "JetBrains Mono", ui-monospace, monospace;
+
+  /* the Paper palette (paper/palette.json) */
+  --paper:#F6F6F3; --ink:#222222; --selection:#C9D9F5; --cursorline:#ECECE8;
+  --red:#8A1A0A; --green:#006C4C; --ochre:#7E5800; --blue:#2759BC;
+  --purple:#8A4192; --teal:#056872; --seven:#70706B; --grey:#5C5C58;
+  --pale:#C6C6C0; --tint:#E6E6E1; --ghost:#8C8C87; --search:#DED6C2;
+  --diffchange:#DDE3EC; --difftext:#BCCAE4;
+}
+*{box-sizing:border-box}
+html{background:#E9E8E3}
+body{margin:0;background:#E9E8E3;color:var(--text);font:15px/1.5 var(--ui)}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.top{position:sticky;top:0;z-index:20;background:var(--text);color:#F3F3EF;
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px 24px}
+.top h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
+.tally{display:flex;gap:14px;font-variant-numeric:tabular-nums;font-size:14px}
+.tally b{font-weight:600}
+.tally .a::before,.tally .d::before,.tally .u::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.tally .a::before{background:#4FC79B}.tally .d::before{background:#F08A6B}.tally .u::before{background:#8D8D87}
+.top .grow{flex:1}
+.top button{background:#F3F3EF;color:var(--text);border:0;border-radius:6px;padding:6px 12px;font-weight:500;font-size:14px}
+.sync{font-size:13px;color:#BDBDB6}
+
+main{max-width:1280px;margin:0 auto;padding:28px 24px 80px;display:flex;flex-direction:column;gap:28px}
+.intro{max-width:70ch}
+.intro h2{font-size:26px;line-height:1.2;margin:0 0 8px;font-weight:600;text-wrap:balance}
+.intro p{margin:0 0 8px;color:var(--muted)}
+.warn{background:#F3E7C9;border-left:4px solid var(--ochre);padding:8px 12px;border-radius:4px;color:#4A3600;max-width:70ch}
+
+.index{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:4px 20px;padding:0;margin:0;list-style:none}
+.index a{display:flex;gap:8px;align-items:baseline;text-decoration:none;padding:3px 0;font-size:14px}
+.index a:hover span.t{text-decoration:underline}
+.index .n{font-family:var(--mono);font-size:12px;color:var(--muted);width:2ch;text-align:right;flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:#B4B3AC;flex:none;align-self:center}
+.dot.accept{background:var(--yes)}.dot.decline{background:var(--no)}
+
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;scroll-margin-top:64px}
+.card.accept{border-left:5px solid var(--yes)}
+.card.decline{border-left:5px solid var(--no)}
+.head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.head .num{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.head h3{font-size:19px;font-weight:600;margin:0;flex:1 1 300px;text-wrap:balance}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;letter-spacing:.02em}
+.pill.High{background:#F0D6CC;color:#7A1F06}
+.pill.Medium{background:#EFE3C2;color:#553B00}
+.pill.Low{background:#E2E2DC;color:#44443F}
+.layer{font-size:12px;color:var(--muted);border:1px solid var(--rule);padding:1px 8px;border-radius:99px}
+.words{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px;max-width:1000px}
+.words p{margin:0}
+.words .k{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:block}
+.note{font-size:13px;color:var(--muted);margin:0}
+@media (max-width:760px){.words{grid-template-columns:1fr}}
+
+.ba{display:flex;flex-direction:column;gap:12px}
+.tools{display:flex;gap:8px;align-items:center}
+.tools button{background:none;border:1px solid var(--rule);border-radius:6px;padding:3px 10px;font-size:13px;color:var(--muted)}
+.tools button[aria-pressed=true]{background:var(--text);color:#fff;border-color:var(--text)}
+.shot{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lab{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.lab.after{color:var(--text)}
+.stage{background:var(--desk);border-radius:8px;padding:22px;overflow-x:auto;display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.ba.flip .shot.after{display:none}
+.ba.flip.show-after .shot.after{display:flex}
+.ba.flip.show-after .shot.before{display:none}
+.ba.flip .stage{cursor:pointer}
+
+.decide{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;border-top:1px solid var(--rule);padding-top:14px}
+.decide button{border:1.5px solid var(--text);background:none;border-radius:6px;padding:7px 18px;font-weight:600;color:var(--text)}
+.decide button.yes[aria-pressed=true]{background:var(--yes);border-color:var(--yes);color:#fff}
+.decide button.no[aria-pressed=true]{background:var(--no);border-color:var(--no);color:#fff}
+.decide textarea{flex:1 1 320px;min-height:38px;height:38px;font:14px/1.4 var(--ui);padding:8px 10px;border:1px solid #BEBDB6;border-radius:6px;background:#fff;color:var(--text);resize:vertical}
+.decide label{position:absolute;left:-9999px}
+
+/* ---------- the terminal renderer ----------
+   A grid of 9.5 x 23px cells, the size Ghostty gives Berkeley Mono at 16px with
+   adjust-cell-height = 20%. --cw is the cell width, --ch the row height. */
+.win{background:var(--paper);border-radius:16px;overflow:hidden;flex:none;
+  box-shadow:0 0 0 .5px rgba(0,0,0,.28),0 10px 28px rgba(0,0,0,.2)}
+.term{--cw:9.5px;--ch:23px;font-family:var(--mono);font-size:16px;letter-spacing:var(--ls,-.1px);color:var(--ink);
+  padding:0 8px 8px;width:calc(var(--cols)*var(--cw) + 16px);
+  font-variant-ligatures:none;-webkit-font-smoothing:antialiased;position:relative}
+.term b{font-weight:700}
+.r{height:var(--ch);line-height:var(--ch);white-space:pre}
+.r.fx{display:flex}
+.r .grow{flex:1}
+.edge{margin-left:-8px;margin-right:-8px;padding-left:8px;padding-right:8px;background:var(--tint)}
+.bleed{box-shadow:-8px 0 0 var(--bg)}
+.sg{flex:none;width:calc(var(--cw)*2);position:relative}
+.sg.fold{width:calc(var(--cw)*3);padding-left:var(--cw)}
+.sg i{position:absolute;top:0;bottom:0;left:4px;width:2px}
+.sg.fold i{left:13.5px}
+.sg i.gd{top:auto;bottom:0;left:0;width:9.5px;height:3px;margin-bottom:-2px;background:var(--red)}
+.ln{flex:none;color:var(--grey)}
+.ln.on{color:var(--ink);font-weight:700}
+.tx{flex:1;min-width:0}
+.tx.cl{background:var(--cursorline)}
+.tx.dc{background:var(--diffchange)}
+.tx.out{margin-right:-8px}
+.curs{background:var(--ink);color:var(--paper)!important}
+.bar{box-shadow:inset 1px 0 0 var(--ink)}
+.sel{background:var(--selection)}
+/* one icon: a symbol drawn from the cell's left edge, up to two cells wide, over the space that follows */
+.ic{display:inline-block;width:var(--cw);height:var(--ch);vertical-align:top;position:relative}
+.ic svg{position:absolute;left:0;overflow:visible;fill:currentColor}
+/* the two glyphs Berkeley Mono lacks, drawn in cell coordinates from the captures */
+.g{display:inline-block;width:var(--cw);height:var(--ch);vertical-align:top}
+.g svg{display:block;overflow:visible;fill:none;stroke:currentColor;stroke-width:.95}
+.g.u{background:linear-gradient(currentColor,currentColor) 0 19px/9.5px 1px no-repeat}
+.g.u svg{stroke-width:1.15}
+/* a background fills whole cells */
+.bg,.sel,.curs,.bar,.hit,.cur,.dtn{display:inline-block;height:var(--ch);vertical-align:top}
+/* syntax */
+.k{color:var(--purple)}.t{color:var(--teal)}.fd{color:var(--blue);font-weight:700}
+.s{color:var(--green)}.n{color:var(--ochre)}.c{color:var(--grey)}.e{color:var(--red)}
+.hb{color:var(--teal);font-weight:700}.gb{color:var(--green);font-weight:700}.yb{color:var(--ochre);font-weight:700}
+.hit{background:var(--search);color:var(--ink)}
+.cur{background:var(--ochre);color:var(--paper)}
+.dtn{background:var(--difftext);color:var(--ochre)}
+/* squiggles: one wave per cell, as Ghostty draws them */
+.sqr,.sqt,.sqc{display:inline-block;height:var(--ch);vertical-align:top;background-position:0 17.5px;background-repeat:repeat-x}
+.sqr{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9.5' height='5'%3E%3Cpath d='M0 3.6C2.4 3.6 3 1 4.75 1S7.1 3.6 9.5 3.6' fill='none' stroke='%238A1A0A'/%3E%3C/svg%3E")}
+.sqt{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9.5' height='5'%3E%3Cpath d='M0 3.6C2.4 3.6 3 1 4.75 1S7.1 3.6 9.5 3.6' fill='none' stroke='%23056872'/%3E%3C/svg%3E")}
+.sqc{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9.5' height='5'%3E%3Cpath d='M0 3.6C2.4 3.6 3 1 4.75 1S7.1 3.6 9.5 3.6' fill='none' stroke='%23F6F6F3'/%3E%3C/svg%3E")}
+/* colours */
+.fg-ink{color:var(--ink)}.fg-paper{color:var(--paper)}.fg-pale{color:var(--pale)}.fg-ghost{color:var(--ghost)}.fg-grey{color:var(--grey)}.fg-seven{color:var(--seven)}
+.fg-red{color:var(--red)}.fg-green{color:var(--green)}.fg-ochre{color:var(--ochre)}.fg-blue{color:var(--blue)}.fg-purple{color:var(--purple)}.fg-teal{color:var(--teal)}
+/* panes: hairlines sit 4px into their own column, 11px into their own row */
+.panes{display:flex}
+.pane{flex:none;position:relative;width:calc(var(--w)*var(--cw))}
+.vdiv{flex:none;width:var(--cw);position:relative;color:var(--blue)}
+.vdiv i{position:absolute;left:4px;width:1px;background:var(--pale)}
+.vdiv span{position:absolute;left:0;top:var(--ch);height:var(--ch);line-height:var(--ch)}
+.over{position:absolute;right:0;top:0;background:var(--tint);color:var(--grey);white-space:pre;height:var(--ch);line-height:var(--ch)}
+/* floats: whole cells of white with the line through the middle of the outer ones */
+.float{position:absolute;z-index:3;background:#fff;left:calc(8px + var(--x)*var(--cw));top:calc(var(--y)*var(--ch));width:calc(var(--w)*var(--cw));height:calc(var(--h)*var(--ch))}
+.float .box{position:absolute;left:4px;right:4.5px;top:11px;bottom:11px;border:1px solid var(--pale)}
+.float .in{position:absolute;left:var(--cw);right:var(--cw);top:var(--ch);overflow:hidden}
+.float .ttl{position:absolute;top:0;left:calc(var(--tx)*var(--cw));height:var(--ch);line-height:var(--ch);background:#fff;white-space:pre}
+.float .rule{position:absolute;left:4px;right:4.5px;height:1px;background:var(--pale)}
+.r.sel{display:block}
+.wk{background:#fff;margin:0 -8px;padding:0 8px;position:relative}
+.wk::before{content:"";position:absolute;left:8px;right:8px;top:11px;height:1px;background:var(--pale)}
+.wk .hd{position:relative;text-align:center}.wk .hd span{background:#fff}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* ---------- round 3 additions ---------- */
+.pill.ok{background:#D5E5DC;color:#00482F}
+.snips{display:flex;flex-direction:column;gap:8px;max-width:1000px}
+.snip{margin:0;background:#EFEEE9;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.snip figcaption,.snip summary{font-size:12px;color:var(--muted);padding:4px 12px;border-bottom:1px solid var(--rule);font-family:var(--mono)}
+.snip summary{cursor:pointer}
+.snip pre{margin:0;padding:8px 12px;overflow-x:auto;font:13px/1.55 var(--mono);color:var(--text)}
+.fig{display:flex;flex-direction:column;gap:6px;flex:none}
+.fig .cap{font-size:13px;color:#44443F}
+.words code,.note code,.intro code{font-family:var(--mono);font-size:.93em}
+.sizes{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sizes .sp{width:12px}
+.term{padding-top:6px}
+.float{top:calc(6px + var(--y)*var(--ch))}
+.edge.first{margin-top:-6px;padding-top:6px;height:calc(var(--ch) + 6px)}
+.rel{position:relative}
+.at{position:absolute;top:0;white-space:pre}
+.pane{overflow:hidden}
+.lb{text-align:right}
+.sg .s1{position:absolute;top:0}
+.sg i.gx{top:auto;bottom:-2px;height:3px;width:var(--cw)}
+.tx{overflow:hidden}
+.tx.da{background:#D8E5DF}.tx.dd{background:#EDDFD8}.tx.fo{background:var(--cursorline);color:var(--grey)}
+.tx.f0{background:#EDDFD8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9.5' height='23'%3E%3Cpath d='M0 23L9.5 0' stroke='%235C5C58'/%3E%3C/svg%3E") repeat-x}
+.tx.f1{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9.5' height='23'%3E%3Cpath d='M0 23L9.5 0' stroke='%23C6C6C0'/%3E%3C/svg%3E") repeat-x}
+.dtx{background:var(--difftext);display:inline-block;height:var(--ch);vertical-align:top}
+.sqb,.sqo{display:inline-block;height:var(--ch);vertical-align:top;background-position:0 17.5px;background-repeat:repeat-x}
+.sqb{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9.5' height='5'%3E%3Cpath d='M0 3.6C2.4 3.6 3 1 4.75 1S7.1 3.6 9.5 3.6' fill='none' stroke='%232759BC'/%3E%3C/svg%3E")}
+.sqo{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9.5' height='5'%3E%3Cpath d='M0 3.6C2.4 3.6 3 1 4.75 1S7.1 3.6 9.5 3.6' fill='none' stroke='%237E5800'/%3E%3C/svg%3E")}
+.term .b{font-weight:700}.term .u{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}.term .g.u{text-decoration:none}
+.a9{color:#B81B00}.a10{color:#006C44}.a11{color:#8A5100}.a12{color:#1654CF}.a13{color:#9330A3}.a14{color:#006877}.blk{color:#000}
+.rev{background:var(--ink);color:var(--paper);display:inline-block;height:var(--ch);vertical-align:top}
+.fnt{color:#7D7D7A}
+.sym{display:inline-block;height:var(--ch);vertical-align:top;overflow:visible;text-align:center;letter-spacing:0;white-space:pre}
+.hr{position:relative}.hr::before{content:"";position:absolute;left:0;right:0;top:11px;height:1px;background:var(--seven)}
+.cc{--code:#2759BC;--foot:#7E5800;--fill:#E4E4E4}
+.cc.old{--code:#B9C4F0;--foot:#E3CF86;--fill:#FFFFD7}
+.cc .co{color:var(--code)}.cc .fo2{color:var(--foot)}
+.cc .stick{margin:0 -8px;padding:0 8px;background:var(--fill)}
+.cc .jump{background:var(--fill)}
+/* the font size scene: cell sizes measured on the captures */
+.full .term{width:1552px;height:944px;overflow:hidden}
+.full .vdiv i{left:calc(var(--cw)*.42)}
+.z14 .term{--cw:8.5px;--ch:20.5px;font-size:14px;letter-spacing:var(--ls14,.1px)}
+.z13 .term{--cw:8px;--ch:18.5px;font-size:13px;letter-spacing:var(--ls13,.2px)}
+.z14 .g svg,.z13 .g svg{width:var(--cw);height:var(--ch)}
+.z14 .ic svg{transform:scale(.89);transform-origin:0 0}
+.z13 .ic svg{transform:scale(.82);transform-origin:0 0}
+.nvsl .edge{margin-right:0;padding-right:0}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Paper theme review, round 3</h1>
+  <div class="tally" aria-live="polite"><span class="a"><b id="nA">0</b> accepted</span><span class="d"><b id="nD">0</b> declined</span><span class="u"><b id="nU">15</b> undecided</span></div>
+  <span class="grow"></span>
+  <span class="sync" id="sync">Saved in this browser</span>
+  <button id="copy" type="button">Copy decisions</button>
+</div>
+<main>
+  <section class="intro">
+    <h2>Fifteen proposed changes, each drawn before and after</h2>
+    <p>Every terminal below is drawn in the theme's own font, colours and row height, at the size it appears on screen unless the card says otherwise. The before pictures follow the current config on <code>paper-theme</code>; the after pictures are proposals. Only number 3 has been applied already.</p>
+    <p>Accept or decline each one and add a comment where you want something different. <b>Flip in place</b> swaps before and after in the same spot, which makes small differences easier to see.</p>
+  </section>
+  <div class="warn" id="fontwarn" hidden>Berkeley Mono was not found in this browser, so the terminals are drawn in the next monospaced font your browser has. Letter shapes and widths will differ from your real terminal; colours, spacing and layout are still accurate.</div>
+  <ol class="index" id="index"></ol>
+  <div id="cards" style="display:flex;flex-direction:column;gap:28px"></div>
+</main>
+
+<script>
+/* ---------- helpers ---------- */
+const E=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const mark=(s,plain)=>String(s).split(/(‹[\w -]+:[^›]*›)/).map(p=>{const m=p.match(/^‹([\w -]+):([^›]*)›$/);return m?`<span class="${m[1]}">${E(m[2])}</span>`:plain(p)}).join('');
+const hl=s=>mark(s,E);
+/* code: as hl, with the punctuation in grey ("..." is an operator, so ink) */
+const code=s=>mark(s,p=>p.split(/(\.\.\.|[(){}\[\],.]+)/).map(x=>/^[(){}\[\],.]+$/.test(x)&&x!=='...'?`<span class="c">${x}</span>`:E(x)).join(''));
+const R=(h,c)=>`<div class="r ${c||''}">${h||''}</div>`;
+const blanks=n=>R('').repeat(Math.max(0,n));
+/* icons: outlines from Symbols Nerd Font; [box w, box h, top, drawn w, drawn h] measured on the captures */
+const P={
+ branch:[13.72,16.00,3,14,16.5,'M8.58 2.57Q8.58 1.87 8.92 1.28Q9.26 0.69 9.85 0.34Q10.45 0.00 11.14 0.00Q11.84 0.00 12.44 0.34Q13.03 0.69 13.38 1.28Q13.72 1.87 13.72 2.57Q13.72 3.40 13.24 4.06Q12.76 4.73 12.00 4.99L12.00 5.71Q12.00 6.48 11.62 7.14Q11.23 7.80 10.58 8.19Q9.92 8.57 9.14 8.57L4.58 8.57Q4.10 8.57 3.77 8.90Q3.44 9.23 3.44 9.71L3.44 11.00Q4.20 11.27 4.67 11.93Q5.14 12.59 5.14 13.42Q5.14 14.12 4.80 14.72Q4.46 15.31 3.87 15.66Q3.27 16.00 2.57 16.00Q1.88 16.00 1.28 15.66Q0.69 15.31 0.34 14.72Q0.00 14.12 0.00 13.42Q0.00 12.59 0.48 11.93Q0.96 11.27 1.72 11.00L1.72 4.99Q0.96 4.73 0.48 4.06Q0.00 3.40 0.00 2.57Q0.00 1.87 0.34 1.28Q0.69 0.69 1.28 0.34Q1.88 0.00 2.57 0.00Q3.27 0.00 3.87 0.34Q4.46 0.69 4.80 1.28Q5.14 1.87 5.14 2.57Q5.14 3.40 4.67 4.06Q4.20 4.73 3.44 4.99L3.44 7.09Q4.01 6.85 4.56 6.85L4.58 6.85L9.14 6.85Q9.62 6.85 9.95 6.52Q10.28 6.19 10.28 5.71L10.28 4.99Q9.52 4.73 9.05 4.06Q8.58 3.40 8.58 2.57ZM1.97 1.96Q1.72 2.21 1.72 2.57Q1.72 2.93 1.97 3.18Q2.22 3.42 2.57 3.42Q2.93 3.42 3.18 3.18Q3.44 2.93 3.44 2.57Q3.44 2.21 3.18 1.96Q2.93 1.71 2.57 1.71Q2.22 1.71 1.97 1.96ZM11.75 1.96Q11.50 1.71 11.14 1.71Q10.79 1.71 10.54 1.96Q10.28 2.21 10.28 2.57Q10.28 2.93 10.54 3.18Q10.79 3.42 11.14 3.42Q11.50 3.42 11.75 3.18Q12.00 2.93 12.00 2.57Q12.00 2.21 11.75 1.96ZM3.18 12.81Q2.93 12.56 2.57 12.56Q2.22 12.56 1.97 12.81Q1.72 13.06 1.72 13.42Q1.72 13.78 1.97 14.03Q2.22 14.28 2.57 14.28Q2.93 14.28 3.18 14.03Q3.44 13.78 3.44 13.42Q3.44 13.06 3.18 12.81Z'],
+ newfile:[12.00,16.00,3,12,16.5,'M0.00 2.00Q0.00 1.17 0.59 0.59Q1.17 0.00 2.00 0.00L7.00 0.00L7.00 4.00Q7.00 4.41 7.30 4.70Q7.59 5.00 8.00 5.00L12.00 5.00L12.00 14.01Q12.00 14.84 11.41 15.42Q10.83 16.00 10.00 16.00L2.00 16.00Q1.17 16.00 0.59 15.42Q0.00 14.84 0.00 14.01ZM12.00 4.00L8.00 4.00L8.00 0.00Z'],
+ search:[16.00,16.00,3,16,16.5,'M12.99 6.50Q12.99 8.63 11.74 10.34L15.70 14.28Q16.00 14.58 16.00 15.00Q16.00 15.41 15.71 15.71Q15.41 16.00 15.00 16.00Q14.58 16.00 14.28 15.70L10.33 11.74Q8.61 13.00 6.50 13.00Q5.62 13.00 4.78 12.77Q3.94 12.53 3.22 12.11Q2.51 11.70 1.91 11.09Q1.30 10.49 0.89 9.78Q0.47 9.07 0.23 8.23Q0.00 7.38 0.00 6.50Q0.00 5.62 0.23 4.78Q0.47 3.94 0.89 3.22Q1.30 2.51 1.91 1.91Q2.51 1.30 3.22 0.89Q3.94 0.47 4.78 0.23Q5.62 0.00 6.50 0.00Q7.38 0.00 8.23 0.23Q9.07 0.47 9.78 0.89Q10.49 1.30 11.09 1.91Q11.69 2.51 12.11 3.22Q12.53 3.94 12.76 4.78Q12.99 5.62 12.99 6.50ZM4.75 10.64Q5.59 10.99 6.50 10.99Q7.41 10.99 8.25 10.64Q9.08 10.28 9.68 9.68Q10.29 9.08 10.64 8.25Q11.00 7.41 11.00 6.50Q11.00 5.59 10.64 4.75Q10.29 3.92 9.68 3.32Q9.08 2.71 8.25 2.35Q7.41 1.99 6.50 1.99Q5.59 1.99 4.76 2.35Q3.92 2.71 3.32 3.32Q2.72 3.92 2.36 4.75Q2.00 5.59 2.00 6.50Q2.00 7.41 2.36 8.25Q2.72 9.08 3.32 9.68Q3.92 10.28 4.75 10.64Z'],
+ restore:[16.00,13.72,4.5,16,14,'M9.14 0.00Q7.28 0.00 5.72 0.92Q4.14 1.85 3.22 3.42Q2.28 5.00 2.28 6.86L0.00 6.86L3.03 9.89L6.11 6.86L3.83 6.86Q3.83 5.39 4.53 4.17Q5.24 2.97 6.47 2.25Q7.69 1.53 9.14 1.53Q10.59 1.53 11.81 2.25Q13.04 2.97 13.75 4.17Q14.47 5.40 14.47 6.86Q14.47 8.31 13.75 9.53Q13.03 10.75 11.81 11.47Q10.60 12.17 9.14 12.17Q7.47 12.17 6.03 11.22L4.97 12.28Q6.82 13.72 9.14 13.72Q10.99 13.72 12.56 12.78Q14.14 11.86 15.06 10.28Q16.00 8.71 16.00 6.86Q16.00 5.00 15.06 3.42Q14.14 1.85 12.56 0.92Q11.00 0.00 9.14 0.00ZM10.67 6.86Q10.67 6.22 10.23 5.77Q9.78 5.33 9.14 5.33Q8.50 5.33 8.05 5.77Q7.61 6.22 7.61 6.86Q7.61 7.50 8.05 7.95Q8.50 8.39 9.14 8.39Q9.78 8.39 10.23 7.95Q10.67 7.50 10.67 6.86Z'],
+ quit:[14.84,16.00,3,15,16.5,'M0.00 2.00Q0.00 1.17 0.59 0.59Q1.17 0.00 2.00 0.00L4.86 0.00Q5.21 0.00 5.46 0.25Q5.72 0.50 5.72 0.86Q5.72 1.22 5.46 1.47Q5.21 1.72 4.86 1.72L2.00 1.72Q1.88 1.72 1.80 1.80Q1.72 1.88 1.72 2.00L1.72 14.00Q1.72 14.12 1.80 14.20Q1.88 14.29 2.00 14.29L4.86 14.29Q5.21 14.29 5.46 14.54Q5.72 14.79 5.72 15.15Q5.72 15.51 5.46 15.75Q5.21 16.00 4.86 16.00L2.00 16.00Q1.17 16.00 0.59 15.41Q0.00 14.83 0.00 14.00ZM11.92 7.15L9.67 4.89Q9.41 4.64 9.41 4.27Q9.41 3.97 9.59 3.74Q9.77 3.51 10.05 3.44Q10.19 3.41 10.27 3.41Q10.62 3.41 10.89 3.68L14.59 7.40Q14.84 7.65 14.84 8.00Q14.84 8.36 14.59 8.61L10.89 12.32Q10.64 12.59 10.27 12.59Q9.97 12.59 9.73 12.41Q9.50 12.23 9.42 11.95Q9.41 11.84 9.41 11.73Q9.41 11.37 9.67 11.11L11.92 8.86L5.42 8.86Q5.07 8.86 4.82 8.61Q4.56 8.36 4.56 8.00Q4.56 7.64 4.82 7.39Q5.07 7.15 5.42 7.15Z'],
+ go:[11.82,16.00,3,12,16.5,'M6.12 0.00Q6.64 -0.01 7.12 0.06Q7.61 0.12 8.10 0.27Q8.59 0.41 9.00 0.70Q9.42 0.99 9.70 1.39Q9.91 1.68 10.07 1.99Q10.23 2.30 10.32 2.66Q10.41 3.02 10.48 3.31Q10.54 3.59 10.57 4.03Q10.61 4.48 10.62 4.71Q10.63 4.95 10.64 5.45Q10.66 5.95 10.66 6.13Q10.66 6.82 10.69 7.58Q10.71 8.34 10.75 9.33Q10.78 10.33 10.79 10.78Q10.78 12.94 9.93 14.12Q9.81 14.31 9.61 14.48Q9.41 14.66 9.27 14.75Q9.14 14.84 8.84 15.02Q8.53 15.20 8.45 15.24Q6.85 15.88 4.52 15.66Q3.39 15.58 2.49 14.76Q2.13 14.67 1.84 14.37Q1.55 14.07 1.38 13.72Q1.22 13.38 1.13 12.98Q1.05 12.27 1.05 11.50Q1.05 10.73 1.10 9.68Q1.14 8.63 1.14 8.19Q1.18 8.02 1.16 7.72Q1.14 7.42 1.12 7.25Q1.10 7.08 1.06 6.78Q1.02 6.49 1.00 6.31Q0.94 5.59 0.93 5.01Q0.93 4.42 1.00 3.74Q1.08 3.06 1.30 2.45Q1.53 1.84 1.90 1.33Q2.20 0.99 2.61 0.74Q3.02 0.49 3.41 0.36Q3.80 0.22 4.30 0.14Q4.81 0.06 5.20 0.04Q5.59 0.01 6.12 0.00ZM7.48 0.63Q7.14 0.64 6.82 0.83Q6.49 1.02 6.30 1.32Q6.05 1.65 6.05 2.07Q6.05 2.49 6.23 2.83Q6.42 3.18 6.77 3.42Q7.12 3.65 7.52 3.63Q8.12 3.68 8.61 3.31Q9.11 2.95 9.12 2.35Q9.19 2.01 9.07 1.68Q8.95 1.34 8.71 1.11Q8.48 0.88 8.15 0.75Q7.82 0.61 7.48 0.63ZM9.99 0.63Q10.34 0.63 10.64 0.76Q10.95 0.90 11.07 1.19Q11.30 1.43 11.09 1.94Q10.92 2.34 10.67 2.45Q10.44 2.57 10.34 2.23Q10.25 2.12 10.27 2.01Q10.28 1.90 10.35 1.81Q10.42 1.73 10.45 1.61Q10.48 1.50 10.41 1.39Q10.13 1.44 9.80 1.17Q9.49 0.93 9.60 0.77Q9.68 0.64 9.99 0.63ZM7.71 0.80Q7.95 0.81 8.22 0.95Q8.64 1.14 8.84 1.58Q9.05 2.02 8.95 2.48Q8.86 2.95 8.47 3.20Q8.19 3.42 7.82 3.46Q7.46 3.50 7.14 3.39Q6.81 3.28 6.56 3.02Q6.30 2.77 6.22 2.42Q6.14 2.09 6.24 1.78Q6.34 1.47 6.56 1.25Q6.78 1.02 7.09 0.90Q7.40 0.77 7.71 0.80ZM3.79 0.81Q3.26 0.78 2.79 1.15Q2.32 1.52 2.28 2.06Q2.19 2.56 2.43 3.02Q2.67 3.48 3.14 3.66Q3.46 3.83 3.82 3.81Q4.18 3.78 4.49 3.64Q4.80 3.49 5.03 3.21Q5.27 2.92 5.33 2.57Q5.43 2.13 5.23 1.71Q5.03 1.29 4.63 1.04Q4.23 0.79 3.79 0.81ZM1.26 0.88Q1.50 0.88 1.63 0.91Q1.76 0.94 1.83 1.00Q1.89 1.06 1.83 1.17Q1.76 1.28 1.58 1.45Q1.44 1.47 1.30 1.53Q1.16 1.59 1.06 1.67Q0.95 1.76 0.96 1.89Q0.97 2.02 1.12 2.15Q1.19 2.31 1.12 2.46Q1.06 2.61 0.94 2.68Q0.83 2.76 0.68 2.71Q0.53 2.66 0.42 2.45Q0.23 2.23 0.22 1.94Q0.21 1.65 0.34 1.41Q0.48 1.17 0.73 1.02Q0.98 0.86 1.26 0.88ZM3.85 0.99Q4.09 1.01 4.21 1.05Q4.67 1.12 4.94 1.51Q5.21 1.90 5.19 2.38Q5.16 2.86 4.84 3.18Q4.59 3.48 4.20 3.58Q3.81 3.68 3.45 3.60Q3.09 3.52 2.80 3.25Q2.51 2.98 2.44 2.59Q2.34 2.18 2.52 1.79Q2.70 1.39 3.07 1.17Q3.44 0.95 3.85 0.99ZM6.81 1.76Q6.55 1.81 6.42 2.04Q6.28 2.27 6.44 2.49Q6.73 2.89 7.07 2.69Q7.32 2.54 7.36 2.24Q7.41 1.89 7.07 1.79Q6.96 1.76 6.81 1.76ZM2.94 1.88Q2.74 1.93 2.64 2.10Q2.55 2.27 2.56 2.44Q2.58 2.61 2.71 2.74Q2.84 2.87 3.05 2.85Q3.44 2.88 3.53 2.55Q3.61 2.25 3.41 2.02Q3.23 1.81 2.94 1.88ZM5.71 3.17Q5.57 3.18 5.44 3.21Q5.39 3.27 5.20 3.43Q5.01 3.59 4.89 3.72Q4.77 3.84 4.65 4.01Q4.54 4.18 4.56 4.35Q4.58 4.52 4.73 4.67Q4.91 4.64 5.00 4.67Q5.09 4.70 5.11 4.77Q5.13 4.85 5.13 4.94Q5.12 5.02 5.11 5.16Q5.09 5.30 5.09 5.38Q5.09 5.62 5.19 5.68Q5.30 5.75 5.42 5.70Q5.54 5.64 5.68 5.59Q5.81 5.55 5.86 5.59Q6.03 5.72 6.16 5.72Q6.29 5.73 6.36 5.63Q6.43 5.54 6.46 5.40Q6.50 5.26 6.50 5.10Q6.49 4.94 6.46 4.81Q6.50 4.78 6.59 4.75Q6.67 4.71 6.75 4.68Q6.83 4.64 6.91 4.59Q6.98 4.53 7.03 4.47Q7.07 4.40 7.06 4.30Q7.05 4.20 6.98 4.08Q6.84 3.99 6.68 3.81Q6.52 3.63 6.41 3.50Q6.30 3.36 6.11 3.26Q5.93 3.16 5.71 3.17ZM6.30 3.74Q6.59 3.80 6.77 4.09Q6.97 4.41 6.77 4.55Q6.66 4.63 6.43 4.61Q6.26 4.46 6.00 4.45Q5.75 4.45 5.54 4.51Q5.34 4.58 5.11 4.57Q4.87 4.56 4.73 4.41Q4.73 4.10 4.84 3.98Q4.95 3.85 5.14 3.86Q5.33 3.88 5.53 3.92Q5.74 3.95 5.96 3.92Q6.18 3.89 6.30 3.74ZM5.70 4.59Q5.73 4.59 5.73 4.68Q5.72 4.76 5.72 4.77Q5.79 5.06 5.65 5.38Q5.50 5.74 5.28 5.50Q5.25 5.46 5.21 5.41Q5.19 5.20 5.19 5.02Q5.20 4.83 5.34 4.70Q5.47 4.58 5.70 4.59ZM5.93 4.61Q6.22 4.62 6.33 4.83Q6.44 5.05 6.38 5.34Q6.23 5.73 6.02 5.53Q5.84 5.36 5.83 4.99Q5.83 4.74 5.93 4.61ZM10.97 7.80Q11.16 7.85 11.25 7.87Q11.34 7.89 11.49 7.97Q11.63 8.04 11.72 8.13Q11.80 8.26 11.81 8.33Q11.83 8.41 11.79 8.44Q11.76 8.46 11.69 8.46Q11.63 8.45 11.55 8.44Q11.48 8.42 11.39 8.38Q11.70 8.50 11.59 8.63Q11.50 8.75 11.27 8.70Q11.12 8.67 11.02 8.56Q10.82 8.49 10.83 8.20Q10.84 7.91 10.97 7.80ZM0.85 7.93Q1.01 8.02 1.02 8.18Q1.03 8.35 0.94 8.51Q0.85 8.67 0.70 8.79Q0.55 8.92 0.40 8.94Q0.21 8.95 0.16 8.90Q0.11 8.84 0.17 8.76Q0.23 8.67 0.27 8.60Q0.32 8.53 0.32 8.52Q0.33 8.50 0.16 8.57Q-0.12 8.54 0.09 8.31Q0.30 8.06 0.63 7.95Q0.76 7.92 0.85 7.93ZM9.63 14.71Q10.10 14.76 10.35 15.46Q10.37 15.74 10.27 15.70Q10.20 15.67 10.01 15.42Q9.94 15.33 9.92 15.32L9.95 15.41Q9.96 15.46 9.99 15.53Q10.23 15.85 10.02 15.90Q9.82 15.94 9.59 15.75Q9.45 15.65 9.41 15.52Q9.18 15.45 9.10 15.31Q9.02 15.17 9.07 15.04Q9.13 14.91 9.29 14.81Q9.45 14.71 9.63 14.71ZM2.25 14.78Q2.41 14.74 2.73 15.00Q3.07 15.28 2.94 15.38Q2.91 15.40 2.87 15.41Q2.80 15.45 2.59 15.60Q1.94 16.05 1.76 15.99Q1.63 15.96 1.69 15.64Q1.93 15.36 1.84 15.38Q1.76 15.40 1.62 15.60Q1.54 15.70 1.51 15.80Q1.36 15.68 1.40 15.51Q1.44 15.35 1.57 15.19Q1.71 15.03 1.91 14.92Q2.10 14.80 2.25 14.78Z'],
+ sh:[16.00,13.70,4.5,16,14,'M14.84 0.00Q15.32 0.00 15.66 0.33Q16.00 0.66 16.00 1.13L16.00 12.57Q16.00 13.05 15.66 13.38Q15.32 13.70 14.84 13.70L1.14 13.70Q0.67 13.70 0.34 13.38Q0.00 13.05 0.00 12.57L0.00 1.13Q0.00 0.66 0.34 0.33Q0.67 0.00 1.14 0.00ZM2.28 7.99L3.42 9.14L6.84 5.70L3.42 2.27L2.28 3.42L4.58 5.70ZM11.42 9.14L11.42 7.99L6.84 7.99L6.84 9.14Z'],
+ ts:[16.00,10.16,6,16,10.5,'M7.67 1.56L4.88 1.56L4.88 9.98L2.81 9.98L2.81 1.56L0.00 1.56L0.00 0.08L7.59 0.08L7.59 1.56ZM14.02 7.42Q14.02 7.13 13.92 6.93Q13.82 6.73 13.61 6.52Q13.56 6.47 13.50 6.42Q13.43 6.38 13.34 6.32Q13.24 6.27 13.17 6.24Q13.09 6.20 12.96 6.15Q12.82 6.09 12.74 6.06Q12.66 6.03 12.48 5.96Q12.30 5.90 12.20 5.86Q10.52 5.38 9.48 4.62Q8.58 3.85 8.58 2.72Q8.58 1.45 9.66 0.75Q10.66 0.00 12.28 0.00Q13.88 0.00 14.92 0.92Q15.92 1.78 15.92 3.05L14.02 3.05Q14.02 2.70 13.90 2.43Q13.78 2.16 13.53 1.91Q12.98 1.48 12.20 1.48Q11.41 1.48 10.97 1.81Q10.56 2.13 10.56 2.72Q10.56 3.17 11.05 3.55Q11.28 3.72 11.64 3.86Q11.99 3.99 12.70 4.20Q14.30 4.70 15.17 5.44Q16.00 6.14 16.00 7.42Q16.00 8.06 15.75 8.59Q15.49 9.11 15.00 9.41Q14.00 10.16 12.38 10.16Q10.63 10.16 9.56 9.33Q8.31 8.35 8.42 6.92L10.39 6.92Q10.39 7.80 10.97 8.25Q11.22 8.44 11.62 8.55Q12.02 8.66 12.45 8.66Q13.36 8.66 13.69 8.33Q14.02 7.83 14.02 7.42Z'],
+ txt:[12.84,16.00,3,13,16.5,'M7.21 5.59L11.64 5.59L7.21 1.20ZM1.62 0.00L8.04 0.00L12.84 4.80L12.84 14.42Q12.84 15.06 12.38 15.53Q11.91 16.00 11.23 16.00L1.62 16.00Q0.95 16.00 0.48 15.53Q0.00 15.05 0.00 14.42L0.00 1.58Q0.00 0.95 0.48 0.47Q0.95 0.00 1.62 0.00ZM8.83 12.80L8.83 11.20L1.62 11.20L1.62 12.80ZM11.23 9.62L11.23 8.00L1.62 8.00L1.62 9.62Z'],
+ md:[12.84,16.00,3,13,16.5,'M11.23 16.00Q11.91 16.00 12.38 15.53Q12.84 15.06 12.84 14.42L12.84 1.58Q12.84 0.94 12.38 0.47Q11.91 0.00 11.23 0.00L6.42 0.00L6.42 5.59L4.43 4.39L2.41 5.59L2.41 0.00L1.62 0.00Q0.95 0.00 0.48 0.47Q0.00 0.95 0.00 1.58L0.00 14.42Q0.00 15.05 0.48 15.53Q0.95 16.00 1.62 16.00Z'],
+ Tt:[16.00,12.66,5,16,13,'M0.00 0.00L0.00 2.53L4.19 2.53L4.19 12.66L6.72 12.66L6.72 2.53L10.94 2.53L10.94 0.00ZM16.00 4.23L8.42 4.23L8.42 6.77L10.94 6.77L10.94 12.66L13.47 12.66L13.47 6.77L16.00 6.77Z'],
+ scope:[16.00,15.97,3,16,16.5,'M11.94 0.27Q12.31 0.00 12.78 0.00Q13.20 0.00 13.55 0.21Q13.89 0.41 14.09 0.77L15.80 3.72Q16.00 4.05 16.00 4.47Q16.00 4.91 15.77 5.28Q15.53 5.65 15.14 5.83L2.86 11.75Q2.55 11.89 2.20 11.89Q1.79 11.89 1.44 11.69Q1.09 11.49 0.89 11.14L0.20 9.95Q0.00 9.60 0.00 9.20Q0.00 8.81 0.18 8.48Q0.36 8.16 0.67 7.95ZM8.53 10.12Q8.69 10.06 8.86 10.06Q9.27 10.06 9.48 10.39L12.16 14.28Q12.27 14.46 12.27 14.67Q12.27 14.98 12.04 15.21Q11.81 15.44 11.50 15.44Q11.13 15.44 10.91 15.14L9.00 12.36L9.00 15.20Q9.00 15.52 8.78 15.74Q8.56 15.97 8.25 15.97Q7.95 15.97 7.72 15.74Q7.50 15.52 7.50 15.20L7.50 12.36L5.59 15.14Q5.38 15.47 4.98 15.47Q4.67 15.47 4.45 15.24Q4.22 15.02 4.22 14.70Q4.22 14.47 4.36 14.28L6.42 11.27Q6.54 11.09 6.72 11.02ZM11.03 6.14L12.39 5.47L10.86 2.83L9.61 3.67ZM3.25 8.03L4.08 9.48L5.45 8.83L4.50 7.17Z'],
+};
+const ic=(n,col)=>{const p=P[n];return `<span class="ic"${col?` style="color:${col}"`:''}><svg style="top:${p[2]}px" width="${p[3]}" height="${p[4]}" viewBox="0 0 ${p[0]} ${p[1]}" preserveAspectRatio="none"><path d="${p[5]}"/></svg></span>`};
+const GL=(d,x)=>`<span class="g ${x||''}" role="img"><svg width="9.5" height="23" viewBox="0 0 9.5 23"><path d="${d}"/></svg></span>`;
+const WRAP=c=>GL('M4.4 6.4C2 6.4 .7 7.8 .7 9.4S2 12.3 4.2 12.3H8.1M5.4 9.5 8.2 12.3 5.4 15.2','fg-'+(c||'pale'))+' ';
+
+/* a mark may carry several classes: ‹n sqb:maxDepth› */
+const LAYOUT=(c)=>`<span class="ic" style="color:${c||'var(--blue)'}"><svg style="top:3px" width="15" height="16.5" viewBox="0 0 15 16.5"><path fill-rule="evenodd" d="M1 0H14Q15 0 15 1V15.5Q15 16.5 14 16.5H1Q0 16.5 0 15.5V1Q0 0 1 0ZM1.2 1.2V14.3H7V1.2ZM8.2 1.2V7H13.8V1.2ZM8.2 8.2V14.3H13.8V8.2Z"/></svg></span>`;
+const FOLDER='<span class="ic" style="color:var(--blue)"><svg style="top:5px" width="17" height="13" viewBox="0 0 17 13"><path d="M0 12V1Q0 0 1 0H5L7 2H12.5Q13.5 2 13.5 3V4H4.5Q3.4 4 3 5ZM.8 13 3.7 5.7Q4 5 4.8 5H16.3Q17.2 5 16.9 5.9L14.6 12.2Q14.3 13 13.4 13Z"/></svg></span>';
+const CHEV='<span class="ic" style="color:var(--ghost)"><svg style="top:8px" width="11" height="8" viewBox="0 0 11 8"><path d="M.5 1.2 5.5 6.4 10.5 1.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span>';
+const sym=(c,w,cls)=>`<span class="sym ${cls||''}" style="width:calc(var(--cw)*${w||1})">${c}</span>`;
+const span=(c,t)=>`<span class="${c}">${t}</span>`;
+
+/* ---------- colour arithmetic ---------- */
+const lin=v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4},unl=v=>Math.round(255*(v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055));
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),hex=a=>'#'+a.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+const lum=h=>{const[r,g,b]=rgb(h).map(lin);return .2126*r+.7152*g+.0722*b};
+const contrast=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const PAPER='#F6F6F3';
+/* faint text: Ghostty blends it with the background in linear light */
+const faint=(h,o)=>hex(rgb(h).map((v,i)=>unl(o*lin(v)+(1-o)*lin(rgb(PAPER)[i]))));
+const ANSI=['#222222','#8A1A0A','#006C4C','#7E5800','#2759BC','#8A4192','#056872','#70706B','#5C5C58','#B81B00','#006C44','#8A5100','#1654CF','#9330A3','#006877','#FFFFFF'];
+const xterm=i=>{if(i<232){const s=[0,95,135,175,215,255];i-=16;return hex([s[Math.floor(i/36)],s[Math.floor(i/6)%6],s[i%6]])}const v=8+10*(i-232);return hex([v,v,v])};
+/* under minimum-contrast 2.5 Ghostty swaps the text to black on paper */
+const lift=h=>contrast(h,PAPER)<2.5?'#000000':h;
+const P256=`palette = 28=#008200
+palette = 29=#007F59
+palette = 30=#007C7C
+palette = 31=#00789C
+palette = 32=#0074B9
+palette = 33=#006FD2
+palette = 34=#008200
+palette = 35=#008045
+palette = 36=#007F62
+palette = 37=#007C7C
+palette = 63=#5A5AF2
+palette = 64=#567A00
+palette = 65=#557855
+palette = 66=#537575
+palette = 67=#507294
+palette = 68=#4D6EAF
+palette = 69=#4B6AC8
+palette = 70=#447D00
+palette = 71=#437C43
+palette = 72=#427A5E
+palette = 97=#855EAC
+palette = 98=#7F59CA
+palette = 99=#7855E3
+palette = 100=#737300
+palette = 101=#717150
+palette = 102=#6F6F6F
+palette = 103=#6C6C8C
+palette = 104=#6969A8
+palette = 105=#6565BF
+palette = 129=#AD00FC
+palette = 130=#A85B00
+palette = 131=#A55A5A
+palette = 132=#A1577C
+palette = 133=#9C559C
+palette = 134=#9652B9
+palette = 135=#904ED2
+palette = 136=#8B6B00
+palette = 137=#88694A
+palette = 138=#876868
+palette = 139=#846684
+palette = 140=#81639E
+palette = 141=#7C60B5
+palette = 162=#D60086
+palette = 163=#CE00A8
+palette = 164=#C500C5
+palette = 165=#BC00DF
+palette = 166=#B85100
+palette = 167=#B44F4F
+palette = 168=#B14E6F
+palette = 169=#AD4C8D
+palette = 170=#A84AA8
+palette = 171=#A147BF
+palette = 172=#9C6200
+palette = 173=#9B6144
+palette = 174=#996060
+palette = 175=#965E7A
+palette = 196=#E00000
+palette = 197=#DD0052
+palette = 198=#D90073
+palette = 199=#D40091
+palette = 200=#CD00AD
+palette = 201=#C400C4
+palette = 202=#C14800
+palette = 203=#BF4747
+palette = 204=#BB4663
+palette = 205=#B8447E
+palette = 206=#B44398
+palette = 243=#6F6F6F
+palette = 244=#6F6F6F
+palette = 245=#6F6F6F
+palette = 246=#6F6F6F
+palette = 247=#6F6F6F`;
+const PAL={};P256.replace(/(\d+)=(#\w+)/g,(_,i,h)=>{PAL[i]=h});
+const c256=(i,n)=>lift(n&&PAL[i]||xterm(i));
+
+/* ---------- sample files ---------- */
+const GO=[
+'‹c:// Package sample is opened by verify_nvim.sh to check highlights. It is never built.›',
+'‹k:package› sample','',
+'‹k:import› ‹s:"fmt"›','',
+'‹k:const› ‹n:maxDepth› = ‹n:8›','',
+'‹c:// Page is a single Markdown file inside a space.›',
+'‹k:type› ‹t:Page› ‹k:struct› {',
+'    Title ‹t:string›',
+'    Links []‹t:string›',
+'}','',
+'‹c:// Lint reports every link that is nested too deep.›',
+'‹k:func› ‹fd:Lint›(page ‹t:Page›, depth ‹t:int›) ‹t:error› {',
+'    ‹k:if› depth > maxDepth {',
+'        ‹k:return› fmt.Errorf(‹s:"lint %s:›‹e:\\t›‹s:too deep›‹e:\\n›‹s:"›, page.Title)',
+'    }',
+'    links := append([]‹t:string›{}, page.Links...)',
+'    report(links, ‹n:true›)',
+'    ‹k:return› ‹n:nil›',
+'}','',
+'‹k:func› (p ‹t:Page›) ‹fd:Empty›() ‹t:bool› {',
+'    ‹k:return› len(p.Links) == ‹n:0›',
+'}','',
+'‹k:func› ‹fd:report›(links []‹t:string›, loud ‹t:bool›) {',
+'    fmt.Println(links, loud)',
+'}'];
+/* the same file with edits and diagnostics, as in the captures */
+const MOD=[...GO.slice(0,5),
+'‹k:const› ‹n sqb:maxDepth› = ‹n:8›','',GO[7],
+'‹k sqo:type›‹sqo: ›‹t sqo:P›‹t:age› ‹k:struct› { ‹c:// changed›',GO[9],GO[10],'}',
+'‹c:// added line›','',GO[13],
+'‹k:func› ‹fd sqt:Lint›(page ‹t:Page›, depth ‹t:int›) ‹t:error› {',GO[15],
+'        ‹k:return› ‹sqr:fmt›.Errorf(‹s:"lint %s:›‹e:\\t›‹s:too deep›‹e:\\n›‹s:"›, page.Title)',
+'    }',
+'    ‹fg-ghost sqr:links› := append([]‹t:string›{}, page.Links...)',
+...GO.slice(20)];
+/* what each edited line has in the gutter: diagnostics first, then a git mark */
+const SG={6:['I'],9:['W','c'],13:['a'],16:['H'],18:['E'],20:['E','H']};
+const TS=[
+'‹c:// Opened by verify_nvim.sh to check highlights. It is never run.›',
+'‹k:import› { readFile } ‹k:from› ‹s:"node:fs/promises"›‹c:;›','',
+'‹k:const› ‹n:DEFAULT_LIMIT› = ‹n:50›‹c:;›','',
+'‹k:interface› ‹t:LoadOptions› {',
+'  limit‹c:?:› ‹t:number›‹c:;›',
+'  drafts‹c::› ‹t:boolean›‹c:;›',
+'}','',
+'‹c:/** Load every line of a page. */›',
+'‹k:export› ‹k:async› ‹k:function› ‹fd:loadPage›(path‹c::› ‹t:string›, opts‹c::› ‹t:LoadOptions›)‹c::› ‹t:Promise›‹c:<›‹t:string›[]‹c:>› {',
+'  ‹k:const› raw = ‹k:await› readFile(path, ‹s:"utf8"›)‹c:;›',
+'  ‹k:const› lines = raw.split(‹s:"›‹e:\\n\\t›‹s:"›)‹c:;›',
+'  ‹k:return› opts.drafts === ‹n:true› ‹k:?› lines ‹k::› lines.slice(‹n:0›, ‹n:DEFAULT_LIMIT›)‹c:;›',
+'}','',
+'‹k:class› ‹t:Space› {',
+'  ‹fd:open›(name‹c::› ‹t:string›)‹c::› ‹t:Space› {',
+'    loadPage(name, { drafts‹c::› ‹n:false› })‹c:;›',
+'    ‹k:return› ‹k:new› ‹t:Space›()‹c:;›',
+'  }',
+'}'];
+
+/* marked text as cells, and back */
+const cells=s=>{const o=[];s.replace(/‹([\w -]+):([^›]*)›|([^‹])/g,(_,c,t,p)=>{if(c)for(const x of t)o.push([x,c]);else o.push([p,''])});return o};
+const uncell=a=>{let o='',c=null,b='';const f=()=>{if(b)o+=c?`‹${c}:${b}›`:b;b=''};a.forEach(([x,k])=>{if(k!==c){f();c=k}b+=x});f();return o};
+const clip=(s,n)=>uncell(cells(s).slice(0,n));
+/* wrap at a word end, as Neovim's linebreak does; later rows lose the indent and the wrap mark */
+function wrap(s,W){
+  let a=cells(s);const ind=a.findIndex(x=>x[0]!==' '),out=[];let w=W;
+  while(a.length>w){let k=w-1;while(k>0&&!' !@*-+;:,./?'.includes(a[k][0]))k--;if(k<=0)k=w-1;out.push(uncell(a.slice(0,k+1)));a=a.slice(k+1);w=W-Math.max(ind,0)-2}
+  out.push(uncell(a));return out;
+}
+/* wrap at the edge, as a shell does */
+const hard=(s,W)=>{const a=cells(s),o=[];for(let i=0;i<a.length;i+=W)o.push(uncell(a.slice(i,i+W)));return o};
+
+/* one editor row: fold column, sign slots of two cells, number, text */
+function row(o){
+  const n=o.slots||1,f=o.fold||0,s=(o.s||[]).slice(0,n);
+  const g=s.map((x,i)=>{const L=`calc(var(--cw)*${f+i*2}`;const col={E:'red',W:'ochre',I:'blue',H:'teal'}[x];
+    return col?`<span class="s1 fg-${col}" style="left:${L})">${x}</span>`:`<i style="left:${L} + 4px);background:var(--${x==='a'?'green':'blue'})"></i>`}).join('');
+  return `<div class="r fx"><span class="sg" style="width:calc(var(--cw)*${f+n*2})">${o.plus?`<span class="s1 fg-grey" style="left:0">+</span>`:''}${g}</span><span class="ln ${o.on?'on':''}">${o.n||'   '} </span><span class="tx ${o.bg||''} ${o.out?'out':''}">${o.t||''}</span></div>`;
+}
+function ed(o){
+  o={lines:MOD,from:1,to:10,cur:1,signs:SG,slots:1,out:true,cl:true,w:0,tail:{},...o};
+  let h='';
+  for(let i=o.from;i<=o.to;i++){
+    const on=i===o.cur,src=o.lines[i-1]??'',parts=o.w?wrap(src,o.w):[src],ind=' '.repeat(Math.max(0,src.search(/[^ ]/)));
+    const num=on?String(i).padEnd(3):String(Math.abs(i-o.cur)).padStart(3);
+    parts.forEach((p,j)=>{h+=row({s:j?[]:o.signs[i],slots:o.slots,n:j?'':num,on:on&&!j,bg:on&&o.cl?'cl':'',out:o.out,t:(j?ind+WRAP('ghost'):'')+code(p)+(j||!o.tail[i]?'':o.tail[i])})});
+  }
+  return h;
+}
+
+/* Neovim statusline */
+function sl(o){
+  o={mode:'NORMAL',dir:'internal/handlers/',file:'sample.go',mod:false,branch:'main',d:true,loc:'1:1',pct:'Top',...o};
+  const mc={NORMAL:'blue',INSERT:'green'}[o.mode];
+  const D=o.d?'  <b class="fg-red">E2</b> <b class="fg-ochre">W1</b> <b class="fg-blue">I1</b> <b class="fg-teal">H2</b>':'';
+  return `<div class="r fx edge"><span> <b class="fg-${mc}">${o.mode.padEnd(7)}</b>  ${o.file?`<span class="fg-grey">${o.dir}</span><b>${o.file}</b>${o.mod?' <b class="fg-ochre">[+]</b>':''}${D}`:''}</span><span class="grow"></span><span class="fg-grey">${ic('branch')} ${o.branch}${o.loc?'   '+o.loc.padStart(8)+'  '+o.pct.padStart(3):''} </span></div>`;
+}
+/* tmux bar: session and mode words left, windows centred on the full width, time and date right */
+function tb(o){
+  o={cols:100,wins:['shell'],word:null,session:'wiki',time:'01:23 PM',date:'25-12-2026',...o};
+  const len=o.wins.reduce((n,w,i)=>n+` ${i+1}: ${w} `.length,0)+o.wins.length-1;
+  const w=o.wins.map((x,i)=>i?span('fg-grey',` ${i+1}: ${x} `):`<b class="fg-blue"> ${i+1}: ${x} </b>`).join(' ');
+  return `<div class="r rel"><span class="at" style="left:0"> ${LAYOUT()}  <b class="fg-blue">${o.session}</b> ${o.word?` <b class="fg-${o.word[1]}"> ${o.word[0]} </b>`:''}</span><span class="at" style="left:calc(var(--cw)*${Math.floor((o.cols-len)/2)})">${w}</span><span class="at" style="right:0"><b> ${o.time}, </b><span class="fg-grey">${o.date} </span></span></div>`;
+}
+
+/* prompt */
+const CMD=x=>GL('M3.2 10.1V8.65A1.45 1.45 0 1 0 1.75 10.1H7.2A1.45 1.45 0 1 0 5.75 8.65V14.2A1.45 1.45 0 1 0 7.2 12.75H1.75A1.45 1.45 0 1 0 3.2 14.2V10.1',x);
+const pr=(dir,branch,st,cmd,wide)=>R(`<b>${dir}</b> <span class="fg-grey">${ic('branch')} ${wide?' ':''}${branch}</span> ${st||''}`)+R(`${CMD('fg-green')} ${cmd??'ls'}`);
+const CUR='<span class="curs"> </span>';
+
+const win=(inner,cols,cls)=>`<div class="win ${cls||''}"><div class="term" style="--cols:${cols}">${inner}</div></div>`;
+const fig=(cap,w)=>`<div class="fig"><span class="cap">${cap}</span>${w}</div>`;
+const pane=(w,h,rows)=>`<div class="pane" style="--w:${w}${rows?`;height:calc(var(--ch)*${rows})`:''}">${h}</div>`;
+const vline='<div class="vdiv"><i style="top:0;bottom:0"></i></div>';
+const fl=(x,y,w,h,rows,title)=>`<div class="float" style="--x:${x};--y:${y};--w:${w};--h:${h}"><div class="box"></div>${title?`<span class="ttl" style="--tx:${Math.floor((w-title.length-2)/2)}"><b> ${title} </b></span>`:''}<div class="in">${rows}</div></div>`;
+const lab=(t,on)=>`<div class="r lb"><span class="${on?'b':'fg-grey'}">${t}</span> </div>`;
+
+/* ---------- scenes ---------- */
+function faintScene(n){
+  const o=n?.93:.8,S=(h,t,b)=>`<span style="color:${faint(h,o)}${b?';font-weight:700':''}">${t}</span>`,I=ANSI[0];
+  const B=(t,bg)=>`<span class="bg bleed" style="--bg:${bg};background:${bg};color:#fff">${t}</span>`;
+  const cli=win(pr('dotfiles','paper-theme','','npm test')+
+    R(B(' PASS ',ANSI[2])+` src/<b>sample.test.ts</b> ${S(I,'(12 ms)')}`)+
+    R(B(' FAIL ',ANSI[1])+` ${S(I,'src/')}<b>other.test.ts</b>`)+
+    R(`  <span class="fg-green">✓</span> ${S(I,'reads the file (3 ms)')}`)+
+    R(`  <span class="fg-red">✕ writes the file (4 ms)</span>`)+
+    R(`    Expected: <span class="fg-green">"new"</span>  Received: <span class="fg-red">"old"</span>`)+
+    R(`Run ctrl+o or ${S(I,'ctrl+r to expand')}, edit <span class="fg-teal">src/a.txt</span>`)+R('')+
+    R(S(I,'faint default foreground text')+'   '+S(ANSI[8],'faint bright black')),62);
+  let t=R('     plain             faint');
+  for(let i=0;i<9;i++)t+=R(` ${i}   <span style="color:${ANSI[i]}">Paper text  ${i}</span>     ${S(ANSI[i],`Paper text  ${i}`)}`);
+  return cli+win(t,38);
+}
+function scene256(n){
+  let t=R('256 cube as text and greyscale');
+  for(let r=16;r<256;r+=24){let s='';for(let i=r;i<r+24;i++)s+=`<span style="color:${c256(i,n)}">${String(i).padStart(3)}</span> `;t+=R(s)}
+  const C=(i,x)=>`<span style="color:${c256(i,n)}">${x}</span>`;
+  t+=R('')+R(`Run <span class="blk">ctrl+o</span> to expand, edit <span class="fg-teal">src/a.txt</span> <span class="a12">\`npm test\`</span> ${C(246,'faint 246')} ${C(203,'glow code')}`);
+  return win(t,97);
+}
+const TRI='<span class="ic" style="width:calc(var(--cw)*2)"><svg style="top:7px" width="19" height="9" viewBox="0 0 19 9"><path d="M.5 0 9 4.5.5 9ZM10 0 18.5 4.5 10 9Z"/></svg></span>';
+function ccScene(n){
+  const c=n?'cc':'cc old',K=t=>span('co',t),PC=sym('❯');
+  const foot=`<div class="r hr"></div>${R(`${PC} ${CUR}`)}<div class="r hr"></div>`+R(`  <span class="fo2">${TRI} auto mode on</span> <span class="fg-grey">(shift+tab to cycle) · PR</span> <span class="fo2 u">#18</span>`);
+  const table=`<div class="rel" style="height:calc(var(--ch)*5)"><svg style="position:absolute;left:23px;top:11px" width="220" height="93" fill="none" stroke="#222"><path d="M.5 .5H218.5V92.5H.5ZM.5 46.5H218.5M66.5 .5V92.5"/></svg>${R('')+R('    Tool       Path')+R('')+R(`    git    ${K('~/.gitmessage')}`)}</div>`;
+  const reply=win(R(`${sym('●')} <b>Everyday keys</b>`)+R('')+
+    R(`  - tmux (prefix ${K('Ctrl-a')}): ${K('|')} and ${K('-')} split the pane.`)+
+    R(`  - Edit ${K('paper/palette.json')}, then run ${K('paper/verify.sh tmux')}.`)+
+    R(`  - Emphasis and ${K('a link')}.`)+R('')+table+R('')+
+    R(`<span class="fg-grey">${sym('✻')} Brewed for 1s · done 1:12 PM</span>`)+blanks(2)+foot,112,c);
+  let L='';for(let i=58;i<69;i++)L+=R(`  ${i} a line of filler text with ${K('code')}`);
+  L+=`<div class="r rel">  69 a line of filler text with ${K('code')}<span class="at jump" style="left:calc(var(--cw)*43)"> Jump to bottom (click) ↓ </span></div>`;
+  const sticky=win(tb({cols:112,wins:['claude'],time:'01:22 PM'})+`<div class="r stick">${PC} Print the numbers 1 to 120, each with a line of filler text and \`code\`.</div>`+L+R('')+foot,112,c);
+  return fig('Claude Code on its own',reply)+fig('Claude Code inside tmux, scrolled up',sticky);
+}
+function bars(n){
+  /* columns read off the captures */
+  const at=(c,t,k)=>`<span class="at ${k}" style="left:calc(var(--cw)*${c})">${t}</span>`;
+  const bar=(cols,word,first,names,o={})=>{
+    let c=first,h='';
+    if(o.left!==false)h+=at(1,LAYOUT(),'')+at(4,'wiki','b fg-blue')+(word?at(11,word[0],'b fg-'+word[1]):'');
+    names.forEach((x,i)=>{const t=`${i+1}: ${x}`;h+=at(c,t,i?'fg-grey':'b fg-blue');c+=t.length+3});
+    if(o.date)h+=at(o.date,'25-12-2026','fg-grey');
+    if(o.time)h+=at(o.time,'01:24 PM','b');
+    return win(`<div class="r rel">${h}</div>`+R(`$ ${CUR}`),cols);
+  };
+  const N=['api-gateway','web','infrastructure-terraform-modules','api-gateway'],S=['api-gatewa…','web','infrastruc…','api-gatewa…'];
+  const cut=t=>[...S.slice(0,3),t];
+  const A=['^A','blue'],C=['COPY','ochre'];
+  const set=(a,b)=>fig('100 columns: at rest, prefix held, copy mode',a)+fig('80 columns: at rest, prefix held, copy mode',b);
+  const st=a=>`<div style="display:flex;flex-direction:column;gap:12px">${a.join('')}</div>`;
+  return n?set(st([bar(101,null,22,S,{time:92}),bar(101,A,24,S,{time:92}),bar(101,C,25,S,{time:92})]),
+      st([bar(81,null,12,S,{time:72}),bar(81,A,15,cut('api-gatew>'),{time:72}),bar(81,C,17,cut('api-gat>'),{time:72})]))
+    :set(st([0,1,2].map(()=>bar(101,null,11,N,{date:90}))),st([0,1,2].map(()=>bar(81,null,1,N,{left:false}))));
+}
+/* the full window, 1552 px wide, in the cell sizes Ghostty uses at each font size */
+const SZ={16:{cols:161,rows:40,l:51,r:51,s:57},14:{cols:180,rows:45,l:56,r:55,s:67},13:{cols:192,rows:50,l:59,r:58,s:73}};
+function fontScene(z){
+  const c=SZ[z],h=c.rows-1,V=(a,b,col)=>`<i style="top:calc(var(--ch)*${a});${b?`height:calc(var(--ch)*${b})`:'bottom:0'};background:var(--${col})"></i>`;
+  const go=['‹curs:/›‹c:/ Package sample is opened by verify_nvim.sh to check highlights. It is never built.›',...GO.slice(1)];
+  const L=pane(c.l,lab('sample.go',true)+ed({lines:go,to:30,cur:1,signs:{},w:c.l-6,out:false}),h-2);
+  const M=pane(c.r,lab('sample.ts')+ed({lines:TS,to:23,cur:1,signs:{},w:c.r-6,out:false,cl:false}),h-2);
+  const nv=`<div style="flex:none;width:calc(var(--cw)*${c.l+c.r+1})"><div class="panes">${L}${vline}${M}</div><div class="nvsl">${sl({dir:'paper/samples/',branch:'paper-theme',d:false})}</div>${R('')}</div>`;
+  const blk=a=>R(a.map(i=>`<span class="bg" style="background:${ANSI[i]}">      </span>`).join(''));
+  const fg=['fg-ink','fg-red','fg-green','fg-ochre','fg-blue','fg-purple','fg-teal','fg-seven','fg-grey','a9','a10','a11','a12','a13','a14','blk'];
+  const nm=(a,b)=>{let s='';for(let i=a;i<b;i++)s+=`‹${fg[i]}:${String(i).padStart(2)} Paper ›`;return hard(s,c.s).map(x=>R(hl(x))).join('')};
+  const sh=R('')+R('')+blk([0,1,2,3,4,5,6,7])+blk([8,9,10,11,12,13,14,15])+R('')+nm(0,8)+nm(8,16)+R('')+
+    hard('plain  ‹b:bold›  ‹fnt:faint›  ‹u:underline›  ‹rev: reverse ›  0O 1lI  != => ->',c.s).map(x=>R(hl(x))).join('')+
+    R('<span class="fg-green">+ added line</span>')+R('<span class="fg-red">- removed line</span>')+R('<span class="fg-grey"># a comment in grey</span>')+R('')+
+    pr('dotfiles','paper-theme',span('fg-ochre','!'),CUR);
+  const dv=`<div class="vdiv">${V(0,1,'blue')}<span>←</span>${V(2,0,'blue')}</div>`;
+  return `<div class="fit"><div class="win full z${z}"><div class="term">${tb({cols:c.cols,wins:['nvim','server','logs']})}<div class="panes" style="height:calc(var(--ch)*${h})">${nv}${dv}${pane(c.s,sh)}</div></div></div></div>`;
+}
+function why(n){
+  const l=MOD.slice();l[17]='   ‹curs: ›    '+MOD[17].trimStart();
+  const msg='undefined: fmt.Errorf, a long message that explains at some length what is wrong here'.slice(0,118-71);
+  return win(ed({lines:l,from:5,to:24,cur:18,tail:n?{18:`    <span class="fg-red">${msg}</span>`}:{}})+sl({loc:'18:1',pct:'60%'})+R(''),118);
+}
+function marks(n){
+  const l=MOD.slice();l[17]='   ‹curs: ›    '+MOD[17].trimStart();
+  return win(ed({lines:l,from:5,to:24,cur:18,slots:n?2:1})+sl({loc:'18:1',pct:'60%'})+R(''),100);
+}
+/* the two sides of the diff, line against line; 0 is a filler row */
+const PAIRS=[];for(let i=1;i<=12;i++)PAIRS.push([i,i]);PAIRS.push([0,13]);for(let i=13;i<=19;i++)PAIRS.push([i,i+1]);PAIRS.push([20,0]);for(let i=21;i<=26;i++)PAIRS.push([i,i]);PAIRS.push([27,27]);
+function side(k,o){
+  const src=k?MOD:GO,cur=o.cur;
+  return PAIRS.slice(o.a,o.b).map(p=>{const i=p[k];
+    if(!i)return row({fold:2,bg:o.red?'f1':'f0'});
+    const on=i===cur,n=on?String(i).padEnd(3):String(Math.abs(i-cur)).padStart(3);
+    if(i===27)return row({fold:2,plus:true,n,bg:'fo',t:'+--  4 lines: func report(links []string, loud bool) {'+'·'.repeat(60)});
+    let t=code(src[i-1]);
+    if(k&&i===9)t=t.replace(' <span class="c">// changed</span>','<span class="dtx"> <span class="c">// changed</span></span>');
+    if(k&&on&&o.focus)t=t.replace('    ','   <span class="curs"> </span>');
+    return row({fold:2,s:k?SG[i]:[],n,on,t,bg:i===9?'dc':k&&i===13?'da':!k&&i===20?(o.red?'dd':'da'):on&&o.focus?'cl':''});
+  }).join('');
+}
+function diffs(n){
+  const g=win(`<div class="panes">${pane(58,side(0,{a:5,b:28,cur:19,red:n}))}${vline}${pane(59,side(1,{a:5,b:28,cur:20,red:n,focus:true}))}</div>`+sl({loc:'20:1',pct:'66%'})+R(':Gitsigns diffthis'),118);
+  const d=win(`<div class="panes">${pane(58,side(0,{a:16,b:24,cur:1,red:true}))}${vline}${pane(59,side(1,{a:16,b:24,cur:21,red:true}))}</div>`+sl({dir:'',file:'Diff',d:false,loc:''})+R(':DiffviewOpen'),118);
+  return fig('&lt;leader&gt;gd, the gitsigns diff',g)+fig('&lt;leader&gt;td, Diffview, for comparison (does not change)',d);
+}
+function picker(n){
+  const item=(i,col,name,dir,on)=>{
+    const m=on&&!n?`<b>${name} ${dir}</b>`:`<b class="fg-blue">sam</b>${on?`<b>${name.slice(3)}</b>`:name.slice(3)} <span class="fg-grey${on?' b':''}">${dir}</span>`;
+    return R(`${on?'<b class="fg-blue">&gt;</b>':' '} ${ic(i,on&&!n?'#222':col)} ${n?' ':''}${m}`,on?'sel':'');
+  };
+  const rows=item('ts','#36677C','sample.ts','./web',true)+item('go','#0082A2','sample.go','./web/dup')+item('go','#0082A2','sample.go','./internal/handlers');
+  const p=win(ed({from:1,to:19,cur:20})+sl({mode:'INSERT',file:'',loc:''})+R('')+
+    fl(10,2,58,3,R(`<b class="fg-blue">&gt;</b> sam${CUR}${' '.repeat(56-6-6)}<span class="fg-grey">3 / 10</span>`),'Find Files')+
+    fl(10,5,58,13,rows,'Results')+fl(68,2,46,16,TS.slice(0,14).map(s=>R(code(clip(s,44)))).join(''),'web/sample.ts'),118);
+  const l=MOD.slice(0,24);l.push('    pa‹curs: ›','}');
+  const it=(t,on)=>{const m=t.search(/pa/i);return R(` ${ic('Tt')}  ${on&&!n?`<b>${t}</b>`:`${t.slice(0,m)}<b class="fg-blue">${t.slice(m,m+2)}</b>${on?`<b>${t.slice(m+2)}</b>`:t.slice(m+2)}`}`,on?'sel':'')};
+  const c=win(ed({lines:l,from:19,to:25,cur:25,signs:{20:['E'],25:['a']}})+[1,2,3,4,5,6].map(i=>R(`<span class="fg-grey">    ${i}</span>`)).join('')+R('')+sl({mode:'INSERT',mod:true,d:false,loc:'25:4',pct:'80%'})+R('')+
+    fl(5,7,42,7,it('package',true)+it('page')+it('Package')+it('Page')+it('space')),74);
+  return p+c;
+}
+function labels(n){
+  const go=['‹curs:/›‹c:/ Package sample is opened by verify_nvim.sh to check highlights. It is never built.›',...GO.slice(1)];
+  const a=win(`<div class="panes">${pane(58,lab(n?'handlers/sample.go':'sample.go')+ed({to:12,cur:20,out:false,w:52}))}${vline}${pane(59,lab(n?'dup/sample.go':'sample.go',true)+ed({lines:go,to:12,cur:1,signs:{},w:53}))}</div>`+sl({dir:'web/dup/',d:false})+R(''),118);
+  const G=ic('go','#0082A2');
+  const P1=R('  <span class="fg-grey">…/review/work/proj</span>')+R('  <span class="fg-grey">Help: g?</span>')+R('')+R('  <b>Changes</b> <span class="fg-grey">(2)</span>')+
+    R(`    ${CHEV} ${FOLDER} <span class="fg-blue">internal/handlers</span>`)+
+    `<div class="r">  <span style="background:var(--cursorline);display:inline-block;height:var(--ch);vertical-align:top;width:calc(var(--cw)*33)"><span class="curs">M</span>     ${G} <b>sample.go</b> <span class="fg-green">3</span>, <span class="fg-red">3</span></span></div>`+
+    R(`    ${CHEV} ${FOLDER} <span class="fg-blue">web/dup</span>`)+R(`  <span class="fg-green">?</span>     ${G} sample.go`);
+  const dl=(k,cur)=>[2,3,4,5,6,7,8,9,10].map(i=>{const s=k?MOD:GO;let t=code(s[i-1]);if(k&&i===9)t=t.replace(' <span class="c">// changed</span>','<span class="dtx"> <span class="c">// changed</span></span>');return row({fold:2,s:k?SG[i]:[],n:String(Math.abs(i-cur)).padStart(3),t,bg:i===9?'dc':''})}).join('');
+  const b=win(`<div class="r edge first"> <span class="fg-grey"> 1 sample.go </span> <b class="fg-blue"> 2 Diff </b></div>`+
+    `<div class="panes">${pane(35,P1)}${vline}${pane(41,lab(n?'sample.go (old)':'sample.go')+dl(0,1))}${vline}${pane(40,lab('sample.go')+dl(1,21))}</div>`+sl({dir:'',file:'Diff',d:false,loc:''})+R(':DiffviewOpen'),118);
+  return fig('Two different files side by side',a)+fig('The old and new version of one file in Diffview',b);
+}
+const deep=n=>win(pr('co','main')+R('')+pr('co/src','main')+R('')+pr(n?'co/src/internal/handlers/v2/users':'handlers/v2/users','main','',CUR),84);
+function gitst(n){
+  const o=t=>span('fg-ochre',t),st=t=>`(${o(t)})`,cf=span('a9','conflict');
+  return win(pr('dirty','main',o('✘!+?'),null,n)+R('')+pr('co','main',o(n?'⇡1⇣1':'⇕'),null,n)+R('')+
+    pr('merge','x',`${st('MERGING')} ${n?cf:o('=')}`,null,n)+R('')+
+    pr('rebase','HEAD (2df8da1)',`${st('REBASING 1/1')} ${n?cf+' '+o('+'):o('=+')}`,null,n)+R('')+
+    pr('long',n?'feature/TICKET-1234-rewrite-the-session-…':'feature/TICKET-1234-rewrite-the-session-handling-and-retry-logic-for-uploads','',CUR,n),92);
+}
+function tree(n){
+  const T=(last)=>`<span class="ic" style="width:calc(var(--cw)*3)"><svg style="top:0" width="28.5" height="23" viewBox="0 0 28.5 23" fill="none" stroke="currentColor"><path fill="none" d="M4.5 0V${last?11.5:23}M4.5 11.5H19M19 11.5H26.5M23 8.5 26.5 11.5 23 14.5"/></svg></span>`;
+  const W=104,H=15,pw=33;
+  const box=(i,on)=>{const x=1+i*34,c=n?(on?'b fg-blue':'b fg-grey'):(on?'fg-red':'fg-blue');
+    return `<span class="at" style="top:var(--ch);left:calc(var(--cw)*${x})">$ ${CUR}</span><span class="at ${c}" style="top:calc(var(--ch)*7);left:calc(var(--cw)*${x+13})">${i+1}:shell</span><div style="position:absolute;border:1px solid var(--pale);top:calc(var(--ch)*6 + 11px);height:calc(var(--ch)*2 + 1px);left:calc(var(--cw)*${x+11} + 4px);width:calc(var(--cw)*10 + 1px)"></div>${i?`<div style="position:absolute;width:1px;background:var(--pale);top:var(--ch);bottom:var(--ch);left:calc(var(--cw)*${x-1} + 4px)"></div>`:''}`};
+  const pv=`<div class="rel" style="height:calc(var(--ch)*${H})"><div style="position:absolute;border:1px solid var(--pale);left:4px;right:4px;top:11px;bottom:11px"></div><span class="at blk" style="left:calc(var(--cw)*1);background:var(--paper)"> 1 (sort: index) (view: preview) </span>${box(0)}${box(1)}${box(2,true)}</div>`;
+  return win(tb({cols:W,wins:['review','web'],word:['ZOOM','purple'],time:'01:24 PM'})+
+    R('<span class="fg-grey">(0)</span> <span class="fg-red">-</span> wiki<span class="fg-grey">: 2 windows (attached)</span>')+
+    `<div class="r sel" style="margin:0 -8px;padding:0 8px"><b>(1) ${T()} + 1: review*Z</b></div>`+
+    R(`<span class="fg-grey">(2) ${T(true)}</span> <span class="fg-green">+</span> 2: web<span class="fg-grey">: "shell"</span>`)+blanks(3)+pv,W);
+}
+function unused(n){
+  const l=MOD.slice();l[19]=`   ‹curs: ›‹${n?'fg-grey':'fg-ghost'} sqr:links› := append([]‹t:string›{}, page.Links...)`;
+  return win(ed({lines:l,from:14,to:26,cur:20})+sl({loc:'20:1',pct:'66%'})+R(''),100);
+}
+function help(n){
+  const K=t=>n?`<span class="fg-blue u">${t}</span>`:span('fg-grey',t),I='  ',rule=`<div class="r rel">${I}<span style="position:absolute;left:19px;top:8px;width:calc(var(--cw)*78);height:4px;border:solid var(--ink);border-width:1px 0"></span></div>`;
+  const tag=t=>span('fg-purple',t);
+  return win(rule+R(`${I}<b class="fg-blue">Editing with multiple windows and buffers</b>               ${tag('windows buffers')}`)+R('')+
+    R(I+'This page describes the commands for working in several windows.')+R('')+
+    R(`${I}The first steps are in the user manual, see ${K('usr_07.txt')} and`)+R(`${I}${K('usr_08.txt')}.`)+R('')+
+    R(`${I}                                      Type ${K('gO')} to list the sections.`)+R('')+rule+
+    `<div class="r fx"><span>${I}</span><span class="tx cl out"><b class="fg-blue">1. Introduction</b>                                 ${tag('windows-intro')} <span class="curs">w</span>${tag('indow')}</span></div>`+R('')+
+    R(I+'Summary:')+R(I+'   A buffer holds the text of a file.')+R(I+'   A window shows a buffer.')+
+    sl({dir:'',file:'windows.txt',branch:'stable',d:false,loc:'20:37',pct:'1%'})+R(''),92);
+}
+
+/* ---------- the fifteen findings ---------- */
+const F=[
+{t:'Faint text is still hard to read',sev:'High',layer:'Ghostty',tested:true,
+ why:'Command-line tools dim their hints, timings, paths and key hints. Round 2 raised faint-opacity to 0.8, but Ghostty blends in linear light, so faint text only reaches 3.9:1 and faint colours about 3:1. Text you are meant to read needs 4.5:1.',
+ change:'Raise faint-opacity to 0.93. Faint default text goes to 7.7:1 and most faint colours to between 4.4:1 and 4.6:1.',
+ cfg:[['ghostty/.config/ghostty/config','faint-opacity = 0.93']],
+ note:'Cost: faint coloured text is then only slightly paler than plain coloured text. Faint colour 7 stays at 3.7:1. The faint colours drawn here are calculated with the same blending; the ratios quoted were measured on screen.',
+ b:()=>faintScene(false),a:()=>faintScene(true)},
+{t:'Some command-line colours are too pale, or turn flat black',sev:'High',layer:'Ghostty theme',tested:true,
+ why:'The theme defines only colours 0 to 15. Of the 240 others, 64 are weak as text on paper (grey 246 is 2.8:1). Another 123 are so pale that Ghostty turns them pure black, so a "muted" grey 250 comes out stronger than body text.',
+ change:'Add 72 palette lines to the theme. Each keeps its hue and is darkened to at least 4.6:1.',
+ cfg:[['ghostty/.config/ghostty/themes/Paper, all 72 lines',P256,true]],
+ note:'The very pale colours still turn black: they are left alone because programs use them as backgrounds. The real test prints 36 numbers to a row; here it is 24, to fit the page.',
+ b:()=>scene256(false),a:()=>scene256(true)},
+{t:'Make Claude Code readable on Paper',sev:'High',layer:'Claude Code',tested:true,applied:true,
+ why:'With "theme": "dark", Claude Code wrote inline code, file paths and keys in a pale light blue that almost vanishes on paper, and the "auto mode on" footer in pale yellow. Inside tmux, the pinned prompt at the top and the "Jump to bottom" pill sat on a pale yellow fill.',
+ change:'A custom theme built on light-ansi, which uses the terminal\'s own colours. Code, paths and keys are Paper blue (#2759BC), the footer is ochre (#7E5800), and the pinned prompt and the pill are ink on a grey tint (#E4E4E4), like the Neovim status bar.',
+ cfg:[['claude/.claude/themes/paper.json',`{
+  "name": "Paper",
+  "base": "light-ansi",
+  "overrides": {
+    "permission": "ansi:blue",
+    "warning": "ansi:yellow",
+    "inactive": "ansi:blackBright",
+    "userMessageBackground": "ansi256(254)",
+    "userMessageBackgroundHover": "ansi256(253)",
+    "bashMessageBackgroundColor": "ansi256(254)",
+    "memoryBackgroundColor": "ansi256(254)",
+    "selectionBg": "ansi256(189)"
+  }
+}`],['Claude Code settings.json','"theme": "custom:paper"']],
+ note:'Already applied: Accept keeps it, Decline reverts it. Tested in a real Claude Code session in Ghostty, with and without tmux. In the before picture the pale blue (about #B9C4F0) and the yellow fill (#FFFFD7) are the reported colours; the footer\'s pale yellow is approximate, and all other text is drawn as it is now. The text of the pinned prompt is shortened.',
+ lb:'Before, with the dark theme',la:'After, as it is now',
+ b:()=>ccScene(false),a:()=>ccScene(true)},
+{t:'The tmux bar loses the session, clock and mode words in a narrow window',sev:'High',layer:'tmux',tested:true,
+ why:'The window list is drawn over the left and right parts of the bar, and directory names have no length limit. With four windows at 100 columns the time disappears and ^A and COPY never show, so you cannot tell which mode you are in. At 80 columns the session name goes too.',
+ change:'Cut window names to 20 characters, or 10 below 120 columns. Below 120 columns, drop the date and centre the list in the space that is left.',
+ cfg:[['tmux/.config/tmux/tmux.conf',`set-hook -g client-resized[0] 'if -F "#{e|<:#{client_width},120}" "set status-justify centre" "set -u status-justify"'
+set-hook -g client-attached[0] 'if -F "#{e|<:#{client_width},120}" "set status-justify centre" "set -u status-justify"'
+setw -g window-status-format " #I: #{=/#{?#{e|<:#{client_width},120},10,20}/…:window_name} "
+setw -g window-status-current-format " #I: #{=/#{?#{e|<:#{client_width},120},10,20}/…:window_name} "
+set -g status-right "#[bold] %I:%M %p#{?#{e|<:#{client_width},120}, ,#[bold]#, #[fg=#{@paper_grey} nobold]%d-%m-%Y }"`]],
+ note:'In a narrow window the list moves 2 to 3 columns at 100 columns, and 3 to 5 at 80, when a mode word appears. At full width the layout stays the same; only names over 20 characters are cut.',
+ b:()=>bars(false),a:()=>bars(true)},
+{t:'Use a smaller font for more room',sev:'Medium',layer:'Ghostty',tested:true,testedText:'Tested by capture only',opts:['14','13'],
+ why:'You asked for this: the current size is big and clunky, and leaves little room inside the terminal. In this window, size 16 gives 161 columns and 40 rows.',
+ change:'Pick a size below; Accept records the one you have picked. In the same window, 14 gives 180 columns and 45 rows (about 12% more of each). 13 gives 192 columns and 50 rows (19% more columns, 25% more rows).',
+ cfg:[['ghostty/.config/ghostty/config',z=>`font-size = ${z}`]],
+ note:'Tested by capture only: paper/verify_ghostty.py currently requires the font size to match master, and will be updated on accept. The window is wider than this page, so it is shrunk to fit; use Actual size to judge how big the text is. Rows and columns are counted from the captures.',
+ b:()=>fontScene(16),a:z=>fontScene(z)},
+{t:'The editor shows that a line is wrong, but not why',sev:'Medium',layer:'Neovim',tested:true,
+ why:'A line with an error has only an E in the gutter and a wavy underline. To read the message you have to press <leader>xd or open the Trouble list.',
+ change:'Show the message at the end of the line the cursor is on, and on no other line, so the page stays quiet.',
+ cfg:[['nvim/.config/nvim/lua/plugins/ide/linting.lua, in vim.diagnostic.config','virtual_text = { current_line = true, spacing = 2, prefix = "" },']],
+ note:'The message appears after a short pause. Long messages are cut at the window edge, as drawn.',
+ b:()=>why(false),a:()=>why(true)},
+{t:'A warning hides the git mark on the same line',sev:'Medium',layer:'Neovim',tested:true,
+ why:'The gutter has room for one sign. The line "type Page struct" has been changed and also has a warning, but only the W shows, so the change is invisible.',
+ change:'Give the gutter room for two signs. The line then shows both the W and the blue change bar.',
+ cfg:[['nvim/.config/nvim/lua/core/options.lua','opt.signcolumn = "yes:2"']],
+ note:'Cost: two columns of width in every window, and a line with two problems shows both letters (E H on the "links" line).',
+ b:()=>marks(false),a:()=>marks(true)},
+{t:'The same deleted line is green in one diff and red in the other',sev:'Medium',layer:'Neovim',tested:true,
+ why:'The line "report(links, true)" was deleted. The gitsigns diff paints it green, which means added everywhere else; Diffview paints it red. The gitsigns diff also fills gaps with a loud dark hatch on pink, where Diffview uses a pale one.',
+ change:'Paint deleted lines red in the gitsigns diff too, and make its hatch pale.',
+ cfg:[['nvim/.config/nvim/lua/paper/groups.lua','DiffDelete = { fg = c.pale },'],['nvim/.config/nvim/lua/core/windows.lua',`-- called at the end of M.update()
+function M.update_diffs(wins)
+	for _, win in ipairs(wins) do
+		local name = vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win))
+		if vim.wo[win].diff and name:match("^gitsigns://") then
+			set(win, "winhighlight", "DiffAdd:GitSignsDeletePreview")
+		end
+	end
+end`]],
+ note:'The Diffview window is an excerpt.',
+ b:()=>diffs(false),a:()=>diffs(true)},
+{t:'The selected row in the picker and completion menu loses its detail',sev:'Medium',layer:'Neovim',tested:true,
+ why:'On the selected row the letters that match your search are no longer blue, and in the picker the folder is as dark as the file name. That is the row you are deciding on. The file icon also touches the name, left over from round 2.',
+ change:'Keep the selection tint and bold, but stop overriding the text colours. Add a second space after the file icon.',
+ cfg:[['nvim/.config/nvim/lua/paper/plugins.lua',`TelescopeSelection = { bg = c.selection, bold = true },
+BlinkCmpMenuSelection = { bg = c.selection, bold = true },`],['nvim/.config/nvim/lua/plugins/navigation/fuzzy-finder.lua',`-- an icon is drawn two cells wide, so it needs a second space
+local utils = require("telescope.utils")
+local transform = utils.transform_devicons
+utils.transform_devicons = function(...)
+	local display, hl, icon = transform(...)
+	if icon and icon ~= "" and vim.startswith(display, icon .. " ") then
+		return icon .. " " .. display:sub(#icon + 1), hl, icon .. " "
+	end
+	return display, hl, icon
+end`]],
+ note:'The picker is drawn narrower than the real one to fit this page.',
+ b:()=>picker(false),a:()=>picker(true)},
+{t:'Two splits with files of the same name look identical',sev:'Medium',layer:'Neovim',tested:true,
+ why:'The label above a split shows only the file name. Two different files both read "sample.go", and so do the old and the new version of a file in Diffview.',
+ change:'Add the parent directory when two names clash, and "(old)" for an earlier version.',
+ cfg:[['nvim/.config/nvim/lua/core/windows.lua',`local LABEL = "%=%{v:lua.require'core.windows'.label()} "
+
+function M.label()
+	local name = vim.api.nvim_buf_get_name(0)
+	local tail = vim.fs.basename(name)
+	if name:match("^%a[%w+.-]*://") then
+		return tail .. " (old)"
+	end
+	for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+		local other = vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win))
+		if other ~= name and not other:match("^%a[%w+.-]*://") and vim.fs.basename(other) == tail then
+			return vim.fs.basename(vim.fs.dirname(name)) .. "/" .. tail
+		end
+	end
+	return tail == "" and "[No Name]" or tail
+end`]],
+ note:'Look at the top right corner of each split.',
+ b:()=>labels(false),a:()=>labels(true)},
+{t:'Deep in a repository the prompt drops the repository name',sev:'Medium',layer:'Prompt',tested:true,
+ why:'In co/src/internal/handlers/v2/users the prompt reads "handlers/v2/users". The repository name is gone, and nothing says that part of the path was cut.',
+ change:'Allow up to eight directories, so the path is shown whole from the repository root.',
+ cfg:[['starship/.config/starship.toml',`[directory]
+truncation_length = 8`]],
+ note:'At the repository root nothing changes. Outside a repository, up to eight directories will show. The first and last prompts match the captures; the middle one is worked out from the same rule.',
+ b:()=>deep(false),a:()=>deep(true)},
+{t:'A merge conflict looks like any other change in the prompt',sev:'Medium',layer:'Prompt',tested:true,
+ why:'A conflict is a single ochre "=", and a branch that has diverged is a tiny arrow with no numbers. A 76-character branch name is printed whole.',
+ change:'Write "conflict" in bright red, count the commits ahead and behind, and cut branch names at 40 characters.',
+ cfg:[['starship/.config/starship.toml',`[git_status]
+conflicted = "[conflict ](bright-red)"
+ahead = "⇡$count"
+behind = "⇣$count"
+diverged = "⇡$ahead_count⇣$behind_count"
+
+[git_branch]
+truncation_length = 40
+symbol = "<branch icon>  "   # two spaces after the icon, was one`]],
+ note:'It also puts a second space after the branch icon.',
+ b:()=>gitst(false),a:()=>gitst(true)},
+{t:'In the tmux tree the active pane is red and the others are blue',sev:'Low',layer:'tmux',tested:true,
+ why:'The session tree previews each pane with a label. The active one is red and the rest are blue. Everywhere else in the theme blue means active and red means error.',
+ change:'The active pane\'s label is bold blue and the others are bold grey.',
+ cfg:[['tmux/.config/tmux/tmux.conf','setw -g tree-mode-preview-style "fg=#{?#{||:#{&&:#{pane_format},#{pane_active}},#{&&:#{window_format},#{window_active}}},#{@paper_blue},#{@paper_grey}},bold"']],
+ note:'Pane 3 is the active one. The window is drawn smaller than the real one.',
+ b:()=>tree(false),a:()=>tree(true)},
+{t:'An unused variable is the palest text on the screen, even when it is an error',sev:'Low',layer:'Neovim',tested:true,
+ why:'"links" on line 20 has an error, but it is drawn in ghost grey: 3.12:1 on paper and 2.85:1 on the cursor line. The word you need to look at is the hardest to see.',
+ change:'Draw unused names in the comment grey, 6.2:1.',
+ cfg:[['nvim/.config/nvim/lua/paper/groups.lua','groups.DiagnosticUnnecessary = { fg = c.grey }']],
+ note:'It is still quieter than normal code.',
+ b:()=>unused(false),a:()=>unused(true)},
+{t:'Links in help pages look switched off',sev:'Low',layer:'Neovim',tested:true,
+ why:'In :help pages, links such as usr_07.txt and gO are grey, quieter than the text around them. Links in Markdown files are blue.',
+ change:'Make help links blue and underlined.',
+ cfg:[['nvim/.config/nvim/lua/paper/groups.lua','["@markup.link.vimdoc"] = { fg = c.blue, underline = true },']],
+ note:'The body text of the help page is a stand-in; the headings, links and tags follow the capture.',
+ b:()=>help(false),a:()=>help(true)},
+];
+F.forEach((f,i)=>{f.n=i+1;f.id='f'+String(i+1).padStart(2,'0')});
+
+/* ---------- page ---------- */
+const state={};F.forEach(f=>state[f.id]={v:'',c:'',o:f.opts?f.opts[0]:''});
+const $=id=>document.getElementById(id);
+const KEY='paper-review-v3';
+let db=null;
+/* a saved entry, checked; the option only counts where the card offers it */
+const entry=(id,v,c,o)=>{const f=F.find(x=>x.id===id);return{v:v||'',c:c||'',o:f.opts?(f.opts.includes(o)?o:f.opts[0]):''}};
+const snips=f=>`<div class="snips">${f.cfg.map(([file,c,fold])=>{const p=`<pre>${f.opts?`<span id="cfg-${f.id}"></span>`:E(c)}</pre>`;
+  return fold?`<details class="snip"><summary>${E(file)}</summary>${p}</details>`:`<figure class="snip"><figcaption>${E(file)}</figcaption>${p}</figure>`}).join('')}</div>`;
+let actual=false;
+/* the font card: draw the picked size, and shrink the window to the page unless Actual size is on */
+function drawOpts(){F.filter(f=>f.opts).forEach(f=>{const o=state[f.id].o;
+  if($('opt-'+f.id).dataset.o!==o){$('opt-'+f.id).dataset.o=o;$('opt-'+f.id).innerHTML=f.a(o);$('cfg-'+f.id).textContent=f.cfg[0][1](o);$('la-'+f.id).textContent=`After, size ${o}`}
+  document.querySelectorAll(`#ba-${f.id} [data-size]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===o)));
+  document.querySelectorAll(`#ba-${f.id} [data-zoom]`).forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.zoom==='actual')===actual)));
+  document.querySelector(`#${f.id} .yes`).textContent='Accept '+o;
+  const w=$('ba-'+f.id).clientWidth-44;document.querySelectorAll(`#ba-${f.id} .fit`).forEach(e=>e.style.zoom=actual?1:Math.min(1,w/1552));
+})}
+
+function build(){
+  $('index').innerHTML=F.map(f=>`<li><a href="#${f.id}"><span class="n">${f.n}</span><span class="dot" id="dot-${f.id}"></span><span class="t">${E(f.t)}</span></a></li>`).join('');
+  $('cards').innerHTML=F.map(f=>`
+  <article class="card" id="${f.id}">
+    <div class="head"><span class="num">${String(f.n).padStart(2,'0')}</span><h3>${E(f.t)}</h3><span class="pill ${f.sev}">${f.sev}</span><span class="pill ${f.tested?'ok':'Low'}">${f.testedText||(f.tested?'Tested':'Not tested')}</span>${f.applied?'<span class="pill ok">Already applied</span>':''}<span class="layer">${E(f.layer)}</span></div>
+    <div class="words"><p><span class="k">Why</span>${E(f.why)}</p><p><span class="k">Proposed</span>${E(f.change)}</p></div>
+    ${snips(f)}
+    ${f.note?`<p class="note">${E(f.note)}</p>`:''}
+    <div class="ba" id="ba-${f.id}">
+      <div class="tools"><button type="button" data-flip="${f.id}" aria-pressed="false">Flip in place</button><span class="note" id="fl-${f.id}"></span></div>
+      ${f.opts?`<div class="tools sizes"><span class="note">New size</span>${f.opts.map(o=>`<button type="button" data-size="${o}" data-of="${f.id}">${o}</button>`).join('')}<span class="sp"></span><span class="note">View</span><button type="button" data-zoom="fit">Fit to page</button><button type="button" data-zoom="actual">Actual size</button></div>`:''}
+      <div class="shot before"><span class="lab">${f.lb||(f.opts?'Before, size 16':'Before, as it is now')}</span><div class="stage">${f.b()}</div></div>
+      <div class="shot after"><span class="lab after" id="la-${f.id}">${f.la||'After, as proposed'}</span><div class="stage" id="opt-${f.id}">${f.opts?'':f.a()}</div></div>
+    </div>
+    <div class="decide">
+      <button type="button" class="yes" data-v="accept" data-id="${f.id}" aria-pressed="false">Accept</button>
+      <button type="button" class="no" data-v="decline" data-id="${f.id}" aria-pressed="false">Decline</button>
+      <label for="c-${f.id}">Comment on change ${f.n}</label>
+      <textarea id="c-${f.id}" data-id="${f.id}" placeholder="Optional comment: what you would change, or why not"></textarea>
+    </div>
+  </article>`).join('');
+}
+function paint(){
+  let a=0,d=0;
+  F.forEach(f=>{
+    const s=state[f.id];if(s.v==='accept')a++;if(s.v==='decline')d++;
+    const card=$(f.id);card.classList.toggle('accept',s.v==='accept');card.classList.toggle('decline',s.v==='decline');
+    card.querySelectorAll('.decide button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===s.v)));
+    $('dot-'+f.id).className='dot '+s.v;
+    const ta=$('c-'+f.id);if(document.activeElement!==ta&&ta.value!==s.c)ta.value=s.c;
+  });
+  drawOpts();
+  $('nA').textContent=a;$('nD').textContent=d;$('nU').textContent=F.length-a-d;
+}
+const timers={};
+function save(id,now){
+  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+  if(!db)return;
+  clearTimeout(timers[id]);
+  timers[id]=setTimeout(()=>{
+    const f=F.find(x=>x.id===id),s=state[id];
+    db.doc('decisions-r3/'+id).set({id,number:f.n,title:f.t,verdict:s.v,comment:s.c,option:s.o,updated:Date.now()}).catch(()=>{$('sync').textContent='Could not save to the page; use Copy decisions'});
+  },now?0:700);
+}
+function summary(){
+  return 'Paper theme review round 3 decisions\n'+F.map(f=>{const s=state[f.id];
+    return `${f.n}. ${s.v==='accept'?'ACCEPT':s.v==='decline'?'DECLINE':'undecided'} - ${f.t}${f.opts&&s.v==='accept'?` (${s.o})`:''}${s.c?'\n   comment: '+s.c.trim().replace(/\n/g,'\n            '):''}`}).join('\n');
+}
+/* the clipboard API can be blocked in an embedded page; fall back to a selected text box */
+async function copyText(s){
+  try{await navigator.clipboard.writeText(s);return true}catch(e){}
+  const t=document.createElement('textarea');t.value=s;t.style.cssText='position:fixed;top:0;left:-9999px';document.body.appendChild(t);t.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  t.remove();return ok;
+}
+function start(saved){
+  // hold every character to the 9.5px cell, whichever font is used
+  try{const c=document.createElement('canvas').getContext('2d');c.font='16px '+getComputedStyle(document.documentElement).getPropertyValue('--mono');
+    document.documentElement.style.setProperty('--ls',(9.5-c.measureText('m'.repeat(100)).width/100).toFixed(3)+'px');
+    const adv=c.measureText('m'.repeat(100)).width/1600;[[14,8.5],[13,8]].forEach(([z,w])=>document.documentElement.style.setProperty('--ls'+z,(w-adv*z).toFixed(3)+'px'))}catch(e){}
+  build();
+  try{const l=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in l)if(state[k])state[k]=entry(k,l[k].v,l[k].c,l[k].o)}catch(e){}
+  if(saved)for(const k in saved)if(state[k])state[k]=entry(k,saved[k].v,saved[k].c,saved[k].o);
+  paint();
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('button');
+    if(b&&b.dataset.v){const s=state[b.dataset.id];s.v=s.v===b.dataset.v?'':b.dataset.v;paint();save(b.dataset.id,true);return}
+    if(b&&b.dataset.size){state[b.dataset.of].o=b.dataset.size;paint();save(b.dataset.of,true);return}
+    if(b&&b.dataset.zoom){actual=b.dataset.zoom==='actual';drawOpts();return}
+    if(b&&b.dataset.flip){const ba=$('ba-'+b.dataset.flip);const on=ba.classList.toggle('flip');ba.classList.remove('show-after');b.setAttribute('aria-pressed',String(on));
+      $('fl-'+b.dataset.flip).textContent=on?'Click the picture to switch between before and after':'';return}
+    const st=e.target.closest('.ba.flip .stage');if(st)st.closest('.ba').classList.toggle('show-after');
+  });
+  document.addEventListener('input',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&t.dataset.id){state[t.dataset.id].c=t.value;save(t.dataset.id)}});
+  $('copy').addEventListener('click',async()=>{
+    const b=$('copy');
+    b.textContent=await copyText(summary())?'Copied':'Copy failed'
+    setTimeout(()=>b.textContent='Copy decisions',1600);
+  });
+  addEventListener('resize',drawOpts);
+  window.claude?.hot?.snapshot?.(()=>({round3:state}));
+  // is Berkeley Mono really there?
+  try{const c=document.createElement('canvas').getContext('2d'),s='mmmmmmmmmmlliiWW@@';
+    c.font='32px serif';const w0=c.measureText(s).width;c.font='32px "Berkeley Mono", serif';
+    if(c.measureText(s).width===w0)$('fontwarn').hidden=false}catch(e){}
+  // shared store, so the decisions can be read back
+  (async()=>{
+    try{
+      db=await window.claude?.use?.('db');
+      if(!db)return;
+      const snap=await db.collection('decisions-r3').get();
+      (snap.docs||[]).forEach(d=>{const x=d.data();const id=x&&x.id;if(id&&state[id])state[id]=entry(id,x.verdict,x.comment,x.option)});
+      paint();$('sync').textContent='Saved with this page';
+    }catch(e){db=null}
+  })();
+}
+if(window.claude?.hot?.ready)window.claude.hot.ready(d=>start(d&&d.round3||null));else start(null);
+</script>
+</body>
+</html>
