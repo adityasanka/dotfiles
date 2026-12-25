@@ -32,7 +32,7 @@
 
 # Font Settings
 # ---
-font-size            = 16
+font-size            = 14
 font-family          = Berkeley Mono
 font-family          = Symbols Nerd Font Mono
 font-style-italic    = false
@@ -97,7 +97,8 @@ theme = Paper
 # lift text that is hard to read on its background, such as black on a
 # coloured badge; line-drawing characters are left alone
 minimum-contrast        = 2.5
-# faint (dim) text stays readable
-faint-opacity           = 0.8
+# faint (dim) text stays readable: blending is in linear light, so 0.8 was
+# only 3.9:1 on paper
+faint-opacity           = 0.93
 unfocused-split-opacity = 0.85
 keybind = shift+enter=text:\x1b\r

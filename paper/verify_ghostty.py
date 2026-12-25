@@ -19,7 +19,20 @@ PACKAGE = os.path.join(REPO, "ghostty", ".config")
 CONFIG = os.path.join(PACKAGE, "ghostty", "config")
 MASTER_REF = os.environ.get("PAPER_MASTER_REF", "origin/master")
 
+sys.path.insert(0, HERE)
+from check_palette import contrast as colour_contrast  # noqa: E402
+
 failures = []
+
+
+def xterm(i):
+    """The standard colour of 256-colour entry i (16 to 255), as #RRGGBB."""
+    if i >= 232:
+        v = 8 + 10 * (i - 232)
+        return "#%02X%02X%02X" % (v, v, v)
+    i -= 16
+    levels = (0, 95, 135, 175, 215, 255)
+    return "#%02X%02X%02X" % (levels[i // 36], levels[i // 6 % 6], levels[i % 6])
 
 
 def fail(what, expected, actual):
@@ -114,7 +127,28 @@ def main():
     expect(cfg, "window-padding-x", "8")
     expect(cfg, "window-padding-y", "8")
     expect(cfg, "window-padding-color", "extend-always")
-    expect(cfg, "faint-opacity", "0.8")
+    # linear-corrected blending: 0.8 measured 3.9:1 on paper, 0.93 gives 7.7:1
+    expect(cfg, "faint-opacity", "0.93")
+    expect(cfg, "alpha-blending", "linear-corrected")
+    expect(cfg, "font-size", "14")
+
+    # 3b. 256-colour entries: every one that is weak as text on paper by
+    # default (at or above the minimum-contrast lift, below 4.5:1) is
+    # redefined, and every redefined one reaches 4.5:1.
+    bg = palette["background"]
+    for i in range(16, 256):
+        default, actual = xterm(i), entries.get(str(i), "(unset)")
+        if actual == "(unset)":
+            fail(f"palette {i}", "a colour", actual)
+            continue
+        weak = 2.5 <= colour_contrast(default, bg) < 4.5
+        changed = actual.lower() != default.lower()
+        if weak and not changed:
+            fail(f"palette {i} (default {default} is {colour_contrast(default, bg):.2f}:1 on paper)",
+                 "redefined to >= 4.5:1", "left at the default")
+        if changed and colour_contrast(actual, bg) < 4.5:
+            fail(f"palette {i} {actual} on {bg}", "contrast >= 4.5:1",
+                 f"{colour_contrast(actual, bg):.2f}:1")
     expect(cfg, "cursor-style", "block")
     expect(cfg, "cursor-style-blink", "false")
     expect(cfg, "font-thicken", "false")
@@ -142,7 +176,7 @@ def main():
             if "github-dark" in text or "github dark" in text:
                 fail(f"{os.path.relpath(path, REPO)}", "no GitHub Dark reference", "found one")
 
-    # 5. Unchanged from master: font, keybinds, window size, shell integration, option-as-alt.
+    # 5. Unchanged from master: font family, keybinds, window size, shell integration, option-as-alt.
     show = subprocess.run(["git", "-C", REPO, "show", f"{MASTER_REF}:ghostty/.config/ghostty/config"],
                           capture_output=True, text=True)
     if show.returncode != 0:
@@ -153,7 +187,7 @@ def main():
             with open(os.path.join(tmp, "ghostty", "config"), "w") as f:
                 f.write(show.stdout)
             master = resolved(binary, tmp)
-        for key in ("font-family", "font-size", "font-style-italic", "keybind",
+        for key in ("font-family", "font-style-italic", "keybind",
                     "window-height", "window-width", "macos-option-as-alt",
                     "macos-titlebar-proxy-icon", "title"):
             if cfg.get(key) != master.get(key):
